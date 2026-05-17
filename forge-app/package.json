@@ -1,0 +1,23 @@
+{
+  "name": "jeip-forge-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc && node build.js",
+    "start": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'lint placeholder'"
+  },
+  "dependencies": {
+    "@forge/bridge": "^4.1.0",
+    "@forge/react": "^10.7.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@jeip/ui": "file:../packages/ui"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "typescript": "^5.4.0"
+  }
+}

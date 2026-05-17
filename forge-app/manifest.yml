@@ -1,0 +1,30 @@
+# Forge app manifest for JEIP.
+#
+# Custom UI runs inside an iframe — all Jira API access goes through
+# @forge/bridge, not direct REST calls. The backend URL is declared
+# in external.fetch.backend so the iframe can reach our FastAPI service.
+
+app:
+  id: "ari:cloud:ecosystem::app/placeholder-replace-after-forge-register"
+  name: JEIP
+
+modules:
+  jira:issuePanel:
+    - key: jeip-intelligence-panel
+      resource: jeip-panel
+      title: Engineering Intelligence
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+resources:
+  - key: jeip-panel
+    path: static/jeip-panel/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+  external:
+    fetch:
+      backend:
+        - "https://jeip-backend.example.com"
+        - "http://localhost:8000"
