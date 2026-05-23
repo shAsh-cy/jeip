@@ -23,19 +23,16 @@ if config.config_file_name is not None:
 # as the running application.
 settings = get_settings()
 
-# Alembic requires a synchronous URL. asyncpg → psycopg2 swap happens here
+# Alembic requires a synchronous URL. asyncpg → psycopg swap happens here
 # because Alembic runs migrations synchronously even though the app is async.
-sync_url = settings.database_url.replace("+asyncpg", "+psycopg2")
+sync_url = settings.database_url.replace("+asyncpg", "+psycopg")
 config.set_main_option("sqlalchemy.url", sync_url)
 
-# Import the SQLAlchemy Base metadata for autogenerate support.
-# The models module will be created in the next phase; this guard prevents
-# ImportError during the scaffolding phase.
-try:
-    from app.models import Base
-    target_metadata = Base.metadata
-except ImportError:
-    target_metadata = None
+# Importing app.models registers all ORM classes with Base.metadata,
+# enabling Alembic's autogenerate to detect schema changes.
+from app.models import Base  # noqa: E402 — must come after config setup
+
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
