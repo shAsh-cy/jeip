@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jeip_core.models import RuleFailure, ScoreRecord, TicketEmbedding
+from jeip_core.models.orm import RuleFailure, ScoreRecord, TicketEmbedding
 
 
 async def test_create_ticket_embedding(db_session: AsyncSession) -> None:

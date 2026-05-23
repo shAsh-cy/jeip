@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.config import get_settings
-from jeip_core.models import Base
+from jeip_core.models.orm import Base
 
 
 @pytest_asyncio.fixture

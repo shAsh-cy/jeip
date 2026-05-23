@@ -5,7 +5,7 @@ must be imported here (even if unused in this file) so their tables are
 registered in the metadata before Alembic introspects it.
 """
 
-from jeip_core.models import Base, RuleFailure, ScoreRecord, TicketEmbedding
+from jeip_core.models.orm import Base, RuleFailure, ScoreRecord, TicketEmbedding
 
 __all__ = [
     "Base",
