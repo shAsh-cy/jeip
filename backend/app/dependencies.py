@@ -64,3 +64,96 @@ async def get_redis(settings: SettingsDep) -> AsyncGenerator[Redis, None]:  # ty
         yield client
     finally:
         await client.aclose()
+
+
+# ── Internal Package & Domain dependency providers ───────────────────────────
+from typing import Annotated
+from redis.asyncio import Redis as AsyncRedis
+from jeip_core.rules import registry as core_registry
+from jeip_core.scoring import ScoreAggregator
+from jeip_core.prompts.client import ClaudeClient as ConcreteClaudeClient
+from jeip_core.embeddings.client import VoyageEmbeddingClient as ConcreteVoyageEmbeddingClient
+from jeip_core.cache.client import ScoreCacheClient as ConcreteScoreCacheClient
+from jeip_core.cache.keys import CacheKeyBuilder
+from jeip_core.embeddings import SimilaritySearcher
+from app.scorer import TicketScorer
+from app.embeddings import DuplicateDetectionService
+
+# Define type-annotated dependencies
+DbSessionDep = Annotated[AsyncSession, Depends(get_db)]
+RedisDep = Annotated[AsyncRedis, Depends(get_redis)]  # type: ignore[type-arg]
+
+
+async def get_scorer(
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> TicketScorer:
+    """Dependency injector providing a fully-configured TicketScorer concretion."""
+    claude = ConcreteClaudeClient(
+        api_key=settings.anthropic_api_key,
+    )
+    embedding = ConcreteVoyageEmbeddingClient(
+        api_key=settings.voyage_api_key,
+    )
+    cache = ConcreteScoreCacheClient(
+        redis_client=redis,
+        key_builder=CacheKeyBuilder(),
+    )
+    return TicketScorer(
+        registry=core_registry,
+        aggregator=ScoreAggregator(),
+        claude_client=claude,
+        embedding_client=embedding,
+        cache_client=cache,
+    )
+
+
+async def get_duplicate_service(
+    db: DbSessionDep,
+    settings: SettingsDep,
+) -> DuplicateDetectionService:
+    """Dependency injector providing a fully-configured DuplicateDetectionService."""
+    embedding = ConcreteVoyageEmbeddingClient(
+        api_key=settings.voyage_api_key,
+    )
+    searcher = SimilaritySearcher(db)
+    return DuplicateDetectionService(
+        client=embedding,
+        searcher=searcher,
+    )
+
+
+ScorerDep = Annotated[TicketScorer, Depends(get_scorer)]
+DuplicateServiceDep = Annotated[DuplicateDetectionService, Depends(get_duplicate_service)]
+
+
+# ── Analytics and Metrics providers ──────────────────────────────────────────
+from app.analytics import AnalyticsService
+from jeip_core.metrics import MetricsTracker, MetricsReporter
+
+# Module-level thread-safe singleton
+_metrics_tracker = MetricsTracker()
+
+
+async def get_analytics_service() -> AnalyticsService:
+    """Dependency injector providing the project AnalyticsService."""
+    return AnalyticsService()
+
+
+async def get_metrics_tracker() -> MetricsTracker:
+    """Dependency injector providing the global MetricsTracker singleton."""
+    return _metrics_tracker
+
+
+async def get_metrics_reporter(
+    tracker: Annotated[MetricsTracker, Depends(get_metrics_tracker)],
+) -> MetricsReporter:
+    """Dependency injector providing a MetricsReporter bound to the tracker."""
+    return MetricsReporter(tracker)
+
+
+AnalyticsServiceDep = Annotated[AnalyticsService, Depends(get_project_analytics_service if "get_project_analytics_service" in globals() else get_analytics_service)]
+MetricsTrackerDep = Annotated[MetricsTracker, Depends(get_metrics_tracker)]
+MetricsReporterDep = Annotated[MetricsReporter, Depends(get_metrics_reporter)]
+
+

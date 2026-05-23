@@ -1,19 +1,32 @@
 """JEIP Backend — FastAPI application entry point.
 
-This module assembles middleware, routers, and lifespan events.
+This module assembles middleware, routers, exception handlers, and lifespan events.
 It contains zero business logic; that lives in jeip_core and service layers.
 """
 
 import logging
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 import jeip_core
 from app.config import get_settings
+from app.exception_handlers import (
+    global_exception_handler,
+    validation_exception_handler,
+)
+from app.middleware.auth import JWTValidationMiddleware
+from app.middleware.rate_limiting import RateLimitMiddleware
+from app.routers import (
+    analytics_router,
+    duplicates_router,
+    metrics_router,
+    scoring_router,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +72,26 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # ── Security & Traffic Control Middlewares ─────────────────────────────────
+    # Starlette/FastAPI executes middleware in the reverse order of registration
+    # (onion pattern). We must add JWTValidationMiddleware AFTER RateLimitMiddleware
+    # so that JWT authentication runs first, injecting the validated user_id into
+    # request.state before the RateLimitMiddleware processes the rate bucket.
+    app.add_middleware(RateLimitMiddleware)
+    app.add_middleware(JWTValidationMiddleware)
+
+    # ── Global Exception Boundaries ────────────────────────────────────────────
+    # Keeps internal traceback telemetry securely inside server logs while returning
+    # structured error messages to clients.
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.add_exception_handler(Exception, global_exception_handler)
+
+    # ── Router Registration ────────────────────────────────────────────────────
+    app.include_router(scoring_router, prefix="/api/v1")
+    app.include_router(duplicates_router, prefix="/api/v1")
+    app.include_router(analytics_router, prefix="/api/v1")
+    app.include_router(metrics_router, prefix="/api/v1")
 
     @app.get("/health", tags=["infrastructure"])
     async def health_check() -> dict[str, Any]:

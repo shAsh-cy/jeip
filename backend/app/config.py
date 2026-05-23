@@ -65,6 +65,10 @@ class Settings(BaseSettings):
         default="",
         description="Atlassian Forge app identifier from `forge register`",
     )
+    forge_jwks_url: str = Field(
+        default="https://oauth-2-authorization-server.services.atlassian.com/.well-known/jwks.json",
+        description="Atlassian OAuth JWKS public key endpoint URL",
+    )
 
     # ── Tuning ──────────────────────────────────────────────────────────
     score_cache_ttl_seconds: int = Field(
