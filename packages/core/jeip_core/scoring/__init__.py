@@ -1,8 +1,9 @@
 """JEIP Scoring Utilities.
 
-Re-exports scoring constants, weights, and confidence calculators.
+Re-exports scoring constants, weights, confidence calculators, and aggregators.
 """
 
+from jeip_core.scoring.aggregator import AISubScores, ScoreAggregator
 from jeip_core.scoring.confidence import (
     HIGH_CONFIDENCE_THRESHOLD,
     LOW_CONFIDENCE_THRESHOLD,
@@ -18,6 +19,9 @@ from jeip_core.scoring.weights import (
 )
 
 __all__ = [
+    # Aggregation
+    "AISubScores",
+    "ScoreAggregator",
     # Weights constants
     "COMPLETENESS_WEIGHT",
     "CLARITY_WEIGHT",
