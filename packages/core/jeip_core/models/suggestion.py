@@ -64,6 +64,10 @@ class ClaudeResponse(BaseModel):
     Used directly as a validation contract for Anthropic API response parsing.
     """
     overall_assessment: str = Field(..., description="Overall quality assessment of the ticket")
+    clarity: Optional[int] = Field(None, ge=0, le=100, description="Clarity subscore")
+    actionability: Optional[int] = Field(None, ge=0, le=100, description="Actionability subscore")
+    reproducibility: Optional[int] = Field(None, ge=0, le=100, description="Reproducibility subscore")
+    specificity: Optional[int] = Field(None, ge=0, le=100, description="Specificity subscore")
     field_suggestions: List[ClaudeFieldSuggestion] = Field(
         default_factory=list,
         description="Structured suggestions for specific fields"
