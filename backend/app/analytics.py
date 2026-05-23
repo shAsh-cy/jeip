@@ -1,11 +1,15 @@
-"""Analytics service for quality reporting.
+"""Analytics service for JIRA quality reporting.
 
-Provides mock analytics reports to fulfill dashboard requirements, demonstrating
-graceful integration patterns for high-level aggregated metrics.
+Provides database aggregation algorithms querying score records and rule failures
+directly using highly optimised SQLAlchemy Core explicit column selections.
 """
 
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import List
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from jeip_core.models import (
     AnalyticsResult,
@@ -13,85 +17,135 @@ from jeip_core.models import (
     ScoreDistribution,
     WeeklyTrendPoint,
 )
+from jeip_core.models.orm import RuleFailure, ScoreRecord
 
 logger = logging.getLogger(__name__)
 
 
 class AnalyticsService:
-    """Service responsible for aggregating and reporting project-level quality metrics.
+    """Aggregates point-in-time quality scores and rule violations from the database.
 
-    In a production stage, this service would execute analytical queries against
-    the PostgreSQL database. In this baseline, it returns validated, structured
-    stub metrics designed to wow user interfaces and dashboard mockups.
+    Enforces SOLID Single Responsibility: strictly manages raw PostgreSQL query
+    execution and result grouping, leaving route handling and seeding decoupled.
     """
 
-    async def get_project_analytics(self, project_key: str) -> AnalyticsResult:
-        """Retrieve aggregated quality analytics for a specific Jira project.
+    def __init__(self, session: AsyncSession) -> None:
+        """Initialise with an active async database session context.
 
         Args:
-            project_key: The uppercase key identifying the target Jira project.
+            session: An active SQLAlchemy AsyncSession instance.
+        """
+        self.session = session
+
+    async def get_project_analytics(self, project_key: str, period_days: int = 30) -> AnalyticsResult:
+        """Query and compute aggregated quality metrics for a Jira project.
+
+        Executes explicit column selection queries over ScoreRecord and RuleFailure
+        tables, grouping by week start dates and scoring brackets.
+
+        Args:
+            project_key: The uppercase project identifier to filter.
+            period_days: Historical window size in days (default: 30).
 
         Returns:
-            An AnalyticsResult instance containing distribution, trend, and failure data.
+            An AnalyticsResult instance matching the platform domain schema.
         """
-        logger.info("Computing project analytics for key: %s", project_key)
+        logger.info("Computing database analytics for project: %s (last %d days)", project_key, period_days)
 
-        # Build highly realistic stub data to satisfy portfolio dashboard requirements
-        distribution = ScoreDistribution(
-            range_0_20=2,
-            range_21_40=5,
-            range_41_60=12,
-            range_61_80=45,
-            range_81_100=28,
+        # Calculate historical threshold window (timezone-naive to match DB created_at)
+        threshold_date = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=period_days)
+
+        # Query 1: Total tickets evaluated and average composite score (Explicit selection)
+        avg_stmt = (
+            sa.select(
+                sa.func.count(ScoreRecord.id).label("total_tickets"),
+                sa.func.avg(ScoreRecord.total_score).label("avg_score"),
+            )
+            .where(ScoreRecord.project_key == project_key)
+            .where(ScoreRecord.created_at >= threshold_date)
+        )
+        avg_res = await self.session.execute(avg_stmt)
+        avg_row = avg_res.one()
+        total_tickets = avg_row.total_tickets or 0
+        average_score = float(avg_row.avg_score) if avg_row.avg_score is not None else 0.0
+
+        # Query 2: Score distribution buckets using coalesced conditional SUM cases
+        dist_stmt = (
+            sa.select(
+                sa.func.coalesce(sa.func.sum(sa.case((ScoreRecord.total_score <= 20, 1), else_=0)), 0).label("range_0_20"),
+                sa.func.coalesce(sa.func.sum(sa.case((sa.and_(ScoreRecord.total_score >= 21, ScoreRecord.total_score <= 40), 1), else_=0)), 0).label("range_21_40"),
+                sa.func.coalesce(sa.func.sum(sa.case((sa.and_(ScoreRecord.total_score >= 41, ScoreRecord.total_score <= 60), 1), else_=0)), 0).label("range_41_60"),
+                sa.func.coalesce(sa.func.sum(sa.case((sa.and_(ScoreRecord.total_score >= 61, ScoreRecord.total_score <= 80), 1), else_=0)), 0).label("range_61_80"),
+                sa.func.coalesce(sa.func.sum(sa.case((sa.and_(ScoreRecord.total_score >= 81, ScoreRecord.total_score <= 100), 1), else_=0)), 0).label("range_81_100"),
+            )
+            .where(ScoreRecord.project_key == project_key)
+            .where(ScoreRecord.created_at >= threshold_date)
+        )
+        dist_res = await self.session.execute(dist_stmt)
+        dist_row = dist_res.one()
+        score_distribution = ScoreDistribution(
+            range_0_20=dist_row.range_0_20,
+            range_21_40=dist_row.range_21_40,
+            range_41_60=dist_row.range_41_60,
+            range_61_80=dist_row.range_61_80,
+            range_81_100=dist_row.range_81_100,
         )
 
-        weekly_trend = [
-            WeeklyTrendPoint(week_start="2026-04-20", average_score=68.5, ticket_count=18),
-            WeeklyTrendPoint(week_start="2026-04-27", average_score=72.1, ticket_count=22),
-            WeeklyTrendPoint(week_start="2026-05-04", average_score=70.4, ticket_count=20),
-            WeeklyTrendPoint(week_start="2026-05-11", average_score=75.8, ticket_count=25),
-            WeeklyTrendPoint(week_start="2026-05-18", average_score=79.2, ticket_count=27),
-        ]
-
-        common_failures = [
-            CommonFailure(
-                field_name="description",
-                failure_type="MISSING_DESCRIPTION",
-                count=15,
-                percentage=16.3,
-            ),
-            CommonFailure(
-                field_name="acceptance_criteria",
-                failure_type="MISSING_CRITERIA",
-                count=22,
-                percentage=23.9,
-            ),
-            CommonFailure(
-                field_name="story_points",
-                failure_type="INVALID_ESTIMATE",
-                count=8,
-                percentage=8.7,
-            ),
-        ]
-
-        total_evaluated = sum(
-            [
-                distribution.range_0_20,
-                distribution.range_21_40,
-                distribution.range_41_60,
-                distribution.range_61_80,
-                distribution.range_81_100,
-            ]
+        # Query 3: Weekly trend using PostgreSQL date_trunc grouped by weekstart
+        week_start_expr = sa.func.date_trunc("week", ScoreRecord.created_at)
+        trend_stmt = (
+            sa.select(
+                week_start_expr.label("week_start"),
+                sa.func.avg(ScoreRecord.total_score).label("avg_score"),
+                sa.func.count(ScoreRecord.id).label("ticket_count"),
+            )
+            .where(ScoreRecord.project_key == project_key)
+            .where(ScoreRecord.created_at >= threshold_date)
+            .group_by(week_start_expr)
+            .order_by(week_start_expr)
         )
+        trend_res = await self.session.execute(trend_stmt)
+        weekly_trend = []
+        for r in trend_res.all():
+            weekly_trend.append(
+                WeeklyTrendPoint(
+                    week_start=r.week_start.date().isoformat() if hasattr(r.week_start, "date") else str(r.week_start),
+                    average_score=round(float(r.avg_score), 1) if r.avg_score is not None else 0.0,
+                    ticket_count=r.ticket_count,
+                )
+            )
 
-        # Average composite score derived from the trend data
-        avg_score = 73.2
+        # Query 4: Ranked common failures pulled from RuleFailure
+        fail_stmt = (
+            sa.select(
+                RuleFailure.field_name,
+                RuleFailure.failure_type,
+                sa.func.count(RuleFailure.id).label("count"),
+            )
+            .where(RuleFailure.project_key == project_key)
+            .where(RuleFailure.created_at >= threshold_date)
+            .group_by(RuleFailure.field_name, RuleFailure.failure_type)
+            .order_by(sa.desc("count"))
+            .limit(5)
+        )
+        fail_res = await self.session.execute(fail_stmt)
+        common_failures = []
+        for r in fail_res.all():
+            percentage = (r.count / total_tickets * 100.0) if total_tickets > 0 else 0.0
+            common_failures.append(
+                CommonFailure(
+                    field_name=r.field_name,
+                    failure_type=r.failure_type,
+                    count=r.count,
+                    percentage=round(percentage, 1),
+                )
+            )
 
         return AnalyticsResult(
             project_key=project_key,
-            total_tickets_evaluated=total_evaluated,
-            average_score=avg_score,
-            score_distribution=distribution,
+            total_tickets_evaluated=total_tickets,
+            average_score=round(average_score, 1),
+            score_distribution=score_distribution,
             weekly_trend=weekly_trend,
             common_failures=common_failures,
         )

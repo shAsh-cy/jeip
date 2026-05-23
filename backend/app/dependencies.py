@@ -135,9 +135,11 @@ from jeip_core.metrics import MetricsTracker, MetricsReporter
 _metrics_tracker = MetricsTracker()
 
 
-async def get_analytics_service() -> AnalyticsService:
-    """Dependency injector providing the project AnalyticsService."""
-    return AnalyticsService()
+async def get_analytics_service(
+    db: DbSessionDep,
+) -> AnalyticsService:
+    """Dependency injector providing the project AnalyticsService concretion."""
+    return AnalyticsService(db)
 
 
 async def get_metrics_tracker() -> MetricsTracker:
@@ -152,7 +154,7 @@ async def get_metrics_reporter(
     return MetricsReporter(tracker)
 
 
-AnalyticsServiceDep = Annotated[AnalyticsService, Depends(get_project_analytics_service if "get_project_analytics_service" in globals() else get_analytics_service)]
+AnalyticsServiceDep = Annotated[AnalyticsService, Depends(get_analytics_service)]
 MetricsTrackerDep = Annotated[MetricsTracker, Depends(get_metrics_tracker)]
 MetricsReporterDep = Annotated[MetricsReporter, Depends(get_metrics_reporter)]
 

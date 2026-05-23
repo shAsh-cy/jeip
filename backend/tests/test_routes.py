@@ -108,6 +108,27 @@ class StubDuplicateService:
         )
 
 
+class StubAnalyticsService:
+    """Stub analytics service to prevent database query requirements in route tests."""
+
+    async def get_project_analytics(self, project_key: str) -> AnalyticsResult:
+        from jeip_core.models import ScoreDistribution, WeeklyTrendPoint, CommonFailure
+        return AnalyticsResult(
+            project_key=project_key,
+            total_tickets_evaluated=10,
+            average_score=75.0,
+            score_distribution=ScoreDistribution(
+                range_0_20=0, range_21_40=1, range_41_60=2, range_61_80=5, range_81_100=2
+            ),
+            weekly_trend=[
+                WeeklyTrendPoint(week_start="2026-05-18", average_score=75.0, ticket_count=10)
+            ],
+            common_failures=[
+                CommonFailure(field_name="description", failure_type="MISSING_DESCRIPTION", count=2, percentage=20.0)
+            ]
+        )
+
+
 # ── Test Setup Fixtures ──────────────────────────────────────────────────────
 
 
@@ -129,6 +150,7 @@ def test_app() -> FastAPI:
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_scorer] = lambda: StubTicketScorer()
     app.dependency_overrides[get_duplicate_service] = lambda: StubDuplicateService()
+    app.dependency_overrides[get_analytics_service] = lambda: StubAnalyticsService()
 
     return app
 
