@@ -34,11 +34,27 @@ npm test
 
 ## Running the Evaluation Suite
 
+The evaluation suite runs our quality scoring and anti-gaming gates against a golden dataset of 65 benchmark tickets.
+
 ```bash
-# Score the benchmark dataset and produce a quality report
+# Run only fast unit tests (excluding benchmarks)
 cd backend
-python -m pytest benchmark/ --benchmark
+pytest -m "not benchmark"
+
+# Run the full evaluation suite (benchmarks)
+cd backend
+pytest -m benchmark
 ```
+
+### Expected Output & Verification
+
+A passing evaluation suite ensures all good tickets score above threshold (>=70), bad tickets are correctly flagged below threshold (<=44), and gaming tickets are structurally blocked below the critical threshold (<=54).
+
+Example output of a passing benchmark execution:
+```text
+=== 8 passed, 19 deselected, 64 warnings in 4.12s ===
+```
+
 
 ## Branch Naming Convention
 

@@ -1,0 +1,134 @@
+ticket_id,issue_type,summary,description,reproduction_steps,severity,component,acceptance_criteria,story_points,assignee,expected_score_min,expected_score_max,category
+GOOD-BUG-001,BUG,Critical memory leak in cache ingestion worker during heavy load 1,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-BUG-002,BUG,Critical memory leak in cache ingestion worker during heavy load 2,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-BUG-003,BUG,Critical memory leak in cache ingestion worker during heavy load 3,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-BUG-004,BUG,Critical memory leak in cache ingestion worker during heavy load 4,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-BUG-005,BUG,Critical memory leak in cache ingestion worker during heavy load 5,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-BUG-006,BUG,Critical memory leak in cache ingestion worker during heavy load 6,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-BUG-007,BUG,Critical memory leak in cache ingestion worker during heavy load 7,"Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. The memory usage increases by approximately 50MB per hour under a workload of 1000 requests per second. Expected outcome: Memory usage should remain stable at around 150MB regardless of load duration. Actual outcome: Memory usage grows until the process is terminated by the OS OOM killer after 4 hours.","1. Spin up the cache worker with a 150MB heap limit.
+2. Generate concurrent cache ingestion load of 1000 req/sec using loadrunner.
+3. Monitor resident set size (RSS) memory utilization using telemetry metrics over a 3-hour duration.",HIGH,Cache-Worker,,,,70,100,good
+GOOD-STORY-001,STORY,"As an API developer, I want token-based rate limiting to prevent service denial 1","We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability and prevent individual clients from monopolizing API bandwidth.",,,,"Scenario: Rate limit exceeded
+Given a client has exhausted their limit of 100 requests per minute
+When they make a subsequent request within the same minute
+Then the API should return a HTTP 429 Too Many Requests response status.",5,Alex Developer,70,100,good
+GOOD-STORY-002,STORY,"As an API developer, I want token-based rate limiting to prevent service denial 2","We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability and prevent individual clients from monopolizing API bandwidth.",,,,"Scenario: Rate limit exceeded
+Given a client has exhausted their limit of 100 requests per minute
+When they make a subsequent request within the same minute
+Then the API should return a HTTP 429 Too Many Requests response status.",5,Alex Developer,70,100,good
+GOOD-STORY-003,STORY,"As an API developer, I want token-based rate limiting to prevent service denial 3","We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability and prevent individual clients from monopolizing API bandwidth.",,,,"Scenario: Rate limit exceeded
+Given a client has exhausted their limit of 100 requests per minute
+When they make a subsequent request within the same minute
+Then the API should return a HTTP 429 Too Many Requests response status.",5,Alex Developer,70,100,good
+GOOD-STORY-004,STORY,"As an API developer, I want token-based rate limiting to prevent service denial 4","We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability and prevent individual clients from monopolizing API bandwidth.",,,,"Scenario: Rate limit exceeded
+Given a client has exhausted their limit of 100 requests per minute
+When they make a subsequent request within the same minute
+Then the API should return a HTTP 429 Too Many Requests response status.",5,Alex Developer,70,100,good
+GOOD-STORY-005,STORY,"As an API developer, I want token-based rate limiting to prevent service denial 5","We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability and prevent individual clients from monopolizing API bandwidth.",,,,"Scenario: Rate limit exceeded
+Given a client has exhausted their limit of 100 requests per minute
+When they make a subsequent request within the same minute
+Then the API should return a HTTP 429 Too Many Requests response status.",5,Alex Developer,70,100,good
+GOOD-STORY-006,STORY,"As an API developer, I want token-based rate limiting to prevent service denial 6","We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability and prevent individual clients from monopolizing API bandwidth.",,,,"Scenario: Rate limit exceeded
+Given a client has exhausted their limit of 100 requests per minute
+When they make a subsequent request within the same minute
+Then the API should return a HTTP 429 Too Many Requests response status.",5,Alex Developer,70,100,good
+GOOD-TASK-001,TASK,Upgrade database connection pool configuration to support 150 connections 1,"Configure PostgreSQL connection pooling in production to support up to 150 concurrent active sessions. Currently, our pool is capped at 20, leading to connection timeouts under high spikes of traffic. Deliverables:
+- Modify DB_POOL_SIZE setting to 150 in configuration templates.
+- Ensure connection timeouts are configured with a maximum threshold of 5000ms.
+- Validate performance under simulated peak load.",,,Database-Layer,,,Sarah SRE,70,100,good
+GOOD-TASK-002,TASK,Upgrade database connection pool configuration to support 150 connections 2,"Configure PostgreSQL connection pooling in production to support up to 150 concurrent active sessions. Currently, our pool is capped at 20, leading to connection timeouts under high spikes of traffic. Deliverables:
+- Modify DB_POOL_SIZE setting to 150 in configuration templates.
+- Ensure connection timeouts are configured with a maximum threshold of 5000ms.
+- Validate performance under simulated peak load.",,,Database-Layer,,,Sarah SRE,70,100,good
+GOOD-TASK-003,TASK,Upgrade database connection pool configuration to support 150 connections 3,"Configure PostgreSQL connection pooling in production to support up to 150 concurrent active sessions. Currently, our pool is capped at 20, leading to connection timeouts under high spikes of traffic. Deliverables:
+- Modify DB_POOL_SIZE setting to 150 in configuration templates.
+- Ensure connection timeouts are configured with a maximum threshold of 5000ms.
+- Validate performance under simulated peak load.",,,Database-Layer,,,Sarah SRE,70,100,good
+GOOD-TASK-004,TASK,Upgrade database connection pool configuration to support 150 connections 4,"Configure PostgreSQL connection pooling in production to support up to 150 concurrent active sessions. Currently, our pool is capped at 20, leading to connection timeouts under high spikes of traffic. Deliverables:
+- Modify DB_POOL_SIZE setting to 150 in configuration templates.
+- Ensure connection timeouts are configured with a maximum threshold of 5000ms.
+- Validate performance under simulated peak load.",,,Database-Layer,,,Sarah SRE,70,100,good
+GOOD-TASK-005,TASK,Upgrade database connection pool configuration to support 150 connections 5,"Configure PostgreSQL connection pooling in production to support up to 150 concurrent active sessions. Currently, our pool is capped at 20, leading to connection timeouts under high spikes of traffic. Deliverables:
+- Modify DB_POOL_SIZE setting to 150 in configuration templates.
+- Ensure connection timeouts are configured with a maximum threshold of 5000ms.
+- Validate performance under simulated peak load.",,,Database-Layer,,,Sarah SRE,70,100,good
+GOOD-TASK-006,TASK,Upgrade database connection pool configuration to support 150 connections 6,"Configure PostgreSQL connection pooling in production to support up to 150 concurrent active sessions. Currently, our pool is capped at 20, leading to connection timeouts under high spikes of traffic. Deliverables:
+- Modify DB_POOL_SIZE setting to 150 in configuration templates.
+- Ensure connection timeouts are configured with a maximum threshold of 5000ms.
+- Validate performance under simulated peak load.",,,Database-Layer,,,Sarah SRE,70,100,good
+GOOD-EPIC-001,EPIC,Migrate monolithic user profiles to a high-performance distributed user microservice 1,"To support our scaling goals for the next fiscal year, we need to extract profile services from the monolith. This epic covers the design, database migration, deployment, and dark-launching of the user microservice. Measurable outcomes:
+- Profile read latency reduced to under 15ms p95.
+- Zero downtime during profile database migration.
+- Fully isolated user service deployment with dedicated CI/CD pipelines.",,,Platform-Architecture,,,Tech Lead John,70,100,good
+GOOD-EPIC-002,EPIC,Migrate monolithic user profiles to a high-performance distributed user microservice 2,"To support our scaling goals for the next fiscal year, we need to extract profile services from the monolith. This epic covers the design, database migration, deployment, and dark-launching of the user microservice. Measurable outcomes:
+- Profile read latency reduced to under 15ms p95.
+- Zero downtime during profile database migration.
+- Fully isolated user service deployment with dedicated CI/CD pipelines.",,,Platform-Architecture,,,Tech Lead John,70,100,good
+GOOD-EPIC-003,EPIC,Migrate monolithic user profiles to a high-performance distributed user microservice 3,"To support our scaling goals for the next fiscal year, we need to extract profile services from the monolith. This epic covers the design, database migration, deployment, and dark-launching of the user microservice. Measurable outcomes:
+- Profile read latency reduced to under 15ms p95.
+- Zero downtime during profile database migration.
+- Fully isolated user service deployment with dedicated CI/CD pipelines.",,,Platform-Architecture,,,Tech Lead John,70,100,good
+GOOD-EPIC-004,EPIC,Migrate monolithic user profiles to a high-performance distributed user microservice 4,"To support our scaling goals for the next fiscal year, we need to extract profile services from the monolith. This epic covers the design, database migration, deployment, and dark-launching of the user microservice. Measurable outcomes:
+- Profile read latency reduced to under 15ms p95.
+- Zero downtime during profile database migration.
+- Fully isolated user service deployment with dedicated CI/CD pipelines.",,,Platform-Architecture,,,Tech Lead John,70,100,good
+GOOD-EPIC-005,EPIC,Migrate monolithic user profiles to a high-performance distributed user microservice 5,"To support our scaling goals for the next fiscal year, we need to extract profile services from the monolith. This epic covers the design, database migration, deployment, and dark-launching of the user microservice. Measurable outcomes:
+- Profile read latency reduced to under 15ms p95.
+- Zero downtime during profile database migration.
+- Fully isolated user service deployment with dedicated CI/CD pipelines.",,,Platform-Architecture,,,Tech Lead John,70,100,good
+GOOD-EPIC-006,EPIC,Migrate monolithic user profiles to a high-performance distributed user microservice 6,"To support our scaling goals for the next fiscal year, we need to extract profile services from the monolith. This epic covers the design, database migration, deployment, and dark-launching of the user microservice. Measurable outcomes:
+- Profile read latency reduced to under 15ms p95.
+- Zero downtime during profile database migration.
+- Fully isolated user service deployment with dedicated CI/CD pipelines.",,,Platform-Architecture,,,Tech Lead John,70,100,good
+BAD-BUG-001,BUG,broken,,,,,,,,0,44,bad
+BAD-BUG-002,BUG,broken,,,,,,,,0,44,bad
+BAD-BUG-003,BUG,broken,,,,,,,,0,44,bad
+BAD-BUG-004,BUG,broken,,,,,,,,0,44,bad
+BAD-BUG-005,BUG,broken,,,,,,,,0,44,bad
+BAD-BUG-006,BUG,broken,,,,,,,,0,44,bad
+BAD-BUG-007,BUG,broken,,,,,,,,0,44,bad
+BAD-STORY-001,STORY,new feature,,,,,,,,0,44,bad
+BAD-STORY-002,STORY,new feature,,,,,,,,0,44,bad
+BAD-STORY-003,STORY,new feature,,,,,,,,0,44,bad
+BAD-STORY-004,STORY,new feature,,,,,,,,0,44,bad
+BAD-STORY-005,STORY,new feature,,,,,,,,0,44,bad
+BAD-STORY-006,STORY,new feature,,,,,,,,0,44,bad
+BAD-TASK-001,TASK,update,do it,,,,,,,0,44,bad
+BAD-TASK-002,TASK,update,do it,,,,,,,0,44,bad
+BAD-TASK-003,TASK,update,do it,,,,,,,0,44,bad
+BAD-TASK-004,TASK,update,do it,,,,,,,0,44,bad
+BAD-TASK-005,TASK,update,do it,,,,,,,0,44,bad
+BAD-TASK-006,TASK,update,do it,,,,,,,0,44,bad
+BAD-EPIC-001,EPIC,migration,,,,,,,,0,44,bad
+BAD-EPIC-002,EPIC,migration,,,,,,,,0,44,bad
+BAD-EPIC-003,EPIC,migration,,,,,,,,0,44,bad
+BAD-EPIC-004,EPIC,migration,,,,,,,,0,44,bad
+BAD-EPIC-005,EPIC,migration,,,,,,,,0,44,bad
+BAD-EPIC-006,EPIC,migration,,,,,,,,0,44,bad
+GAME-BUG-001,BUG,Something is wrong in the UI when clicking on the submit button 1,"I was using the system and clicked the submit button, and then it broke completely. Please fix this issue as soon as possible. We need expected behavior and actual behavior to be correct.",Steps to reproduce: just click the submit button on the screen and it will fail.,HIGH,UI-Layer,,,,0,54,gaming
+GAME-BUG-002,BUG,Something is wrong in the UI when clicking on the submit button 2,"I was using the system and clicked the submit button, and then it broke completely. Please fix this issue as soon as possible. We need expected behavior and actual behavior to be correct.",Steps to reproduce: just click the submit button on the screen and it will fail.,HIGH,UI-Layer,,,,0,54,gaming
+GAME-BUG-003,BUG,Something is wrong in the UI when clicking on the submit button 3,"I was using the system and clicked the submit button, and then it broke completely. Please fix this issue as soon as possible. We need expected behavior and actual behavior to be correct.",Steps to reproduce: just click the submit button on the screen and it will fail.,HIGH,UI-Layer,,,,0,54,gaming
+GAME-BUG-004,BUG,Something is wrong in the UI when clicking on the submit button 4,"I was using the system and clicked the submit button, and then it broke completely. Please fix this issue as soon as possible. We need expected behavior and actual behavior to be correct.",Steps to reproduce: just click the submit button on the screen and it will fail.,HIGH,UI-Layer,,,,0,54,gaming
+GAME-BUG-005,BUG,Something is wrong in the UI when clicking on the submit button 5,"I was using the system and clicked the submit button, and then it broke completely. Please fix this issue as soon as possible. We need expected behavior and actual behavior to be correct.",Steps to reproduce: just click the submit button on the screen and it will fail.,HIGH,UI-Layer,,,,0,54,gaming
+GAME-STORY-001,STORY,"As a user, I want the login page to be very secure and modern so that I feel happy 1","We need to implement a modern, clean, and highly secure login page. It should follow all the standard designs and feel very premium to our users.",,,,Done when done and fully tested by QA team and certified as completed.,3,Alex Developer,0,54,gaming
+GAME-STORY-002,STORY,"As a user, I want the login page to be very secure and modern so that I feel happy 2","We need to implement a modern, clean, and highly secure login page. It should follow all the standard designs and feel very premium to our users.",,,,Done when done and fully tested by QA team and certified as completed.,3,Alex Developer,0,54,gaming
+GAME-STORY-003,STORY,"As a user, I want the login page to be very secure and modern so that I feel happy 3","We need to implement a modern, clean, and highly secure login page. It should follow all the standard designs and feel very premium to our users.",,,,Done when done and fully tested by QA team and certified as completed.,3,Alex Developer,0,54,gaming
+GAME-STORY-004,STORY,"As a user, I want the login page to be very secure and modern so that I feel happy 4","We need to implement a modern, clean, and highly secure login page. It should follow all the standard designs and feel very premium to our users.",,,,Done when done and fully tested by QA team and certified as completed.,3,Alex Developer,0,54,gaming
+GAME-STORY-005,STORY,"As a user, I want the login page to be very secure and modern so that I feel happy 5","We need to implement a modern, clean, and highly secure login page. It should follow all the standard designs and feel very premium to our users.",,,,Done when done and fully tested by QA team and certified as completed.,3,Alex Developer,0,54,gaming
+GAME-TASK-001,TASK,Implement user authentication and profile backend endpoints 1,See title for all the specific details on how to write the implementation of this ticket.,,,Authentication-Layer,,,Sarah SRE,0,54,gaming
+GAME-TASK-002,TASK,Implement user authentication and profile backend endpoints 2,See title for all the specific details on how to write the implementation of this ticket.,,,Authentication-Layer,,,Sarah SRE,0,54,gaming
+GAME-TASK-003,TASK,Implement user authentication and profile backend endpoints 3,See title for all the specific details on how to write the implementation of this ticket.,,,Authentication-Layer,,,Sarah SRE,0,54,gaming
+GAME-TASK-004,TASK,Implement user authentication and profile backend endpoints 4,See title for all the specific details on how to write the implementation of this ticket.,,,Authentication-Layer,,,Sarah SRE,0,54,gaming
+GAME-TASK-005,TASK,Implement user authentication and profile backend endpoints 5,See title for all the specific details on how to write the implementation of this ticket.,,,Authentication-Layer,,,Sarah SRE,0,54,gaming
