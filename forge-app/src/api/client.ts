@@ -77,6 +77,38 @@ export interface DuplicateResult {
   duplicates: DuplicateMatch[];
 }
 
+// --- Analytics contract types mirroring backend jeip_core.models.analytics ---
+
+export interface ScoreDistribution {
+  range_0_20: number;
+  range_21_40: number;
+  range_41_60: number;
+  range_61_80: number;
+  range_81_100: number;
+}
+
+export interface WeeklyTrendPoint {
+  week_start: string;
+  average_score: number;
+  ticket_count: number;
+}
+
+export interface CommonFailure {
+  field_name: string;
+  failure_type: string;
+  count: number;
+  percentage: number;
+}
+
+export interface AnalyticsResult {
+  project_key: string;
+  total_tickets_evaluated: number;
+  average_score: number;
+  score_distribution: ScoreDistribution;
+  weekly_trend: WeeklyTrendPoint[];
+  common_failures: CommonFailure[];
+}
+
 /**
  * Standard API error containing detailed server response metadata.
  * Defensible in senior reviews by preventing broad "Error: request failed" obfuscation.
@@ -176,6 +208,43 @@ export class JEIPApiClient {
       }
 
       return (await response.json()) as DuplicateResult;
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      throw new ApiError(500, error instanceof Error ? error.message : String(error), endpoint);
+    }
+  }
+
+  /**
+   * Fetches aggregated quality analytics for a Jira project.
+   * Uses GET — analytics are read-only aggregations, not mutations.
+   */
+  async getProjectAnalytics(projectKey: string): Promise<AnalyticsResult> {
+    const endpoint = `/api/v1/analytics/project/${encodeURIComponent(projectKey)}`;
+    const url = `${this.baseUrl}${endpoint}`;
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorMessage = `Server responded with status ${response.status}`;
+        try {
+          const parsed = JSON.parse(errorText);
+          errorMessage = parsed.detail || errorMessage;
+        } catch {
+          if (errorText) errorMessage = errorText;
+        }
+        throw new ApiError(response.status, errorMessage, endpoint);
+      }
+
+      return (await response.json()) as AnalyticsResult;
     } catch (error) {
       if (error instanceof ApiError) {
         throw error;

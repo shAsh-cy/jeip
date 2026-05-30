@@ -15,9 +15,17 @@ modules:
       title: Engineering Intelligence
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
+  jira:projectPage:
+    - key: jeip-analytics-dashboard
+      resource: jeip-dashboard
+      title: Engineering Intelligence Dashboard
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
 resources:
   - key: jeip-panel
     path: static/jeip-panel/build
+  - key: jeip-dashboard
+    path: static/jeip-dashboard/build
 
 permissions:
   scopes:
