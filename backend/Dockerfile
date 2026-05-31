@@ -9,15 +9,17 @@ WORKDIR /app
 
 # Install jeip_core first — it changes less often than backend code,
 # so Docker can cache this layer across rebuilds.
-COPY ../packages/core /packages/core
+# Build context is the project root (set in docker-compose.yml), so paths
+# are relative to the monorepo root, not the backend/ directory.
+COPY packages/core /packages/core
 RUN pip install --no-cache-dir -e /packages/core
 
 # Install backend dependencies in a separate layer for the same caching reason.
-COPY requirements.txt .
+COPY backend/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend application code last — this is the layer that changes most often.
-COPY . .
+COPY backend/ /app/
 
 EXPOSE 8000
 

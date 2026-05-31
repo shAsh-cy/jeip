@@ -117,6 +117,7 @@ async def get_scorer(
     cache = ConcreteScoreCacheClient(
         redis_client=redis,
         key_builder=CacheKeyBuilder(),
+        ttl_seconds=settings.score_cache_ttl_seconds,
     )
     return TicketScorer(
         registry=core_registry,

@@ -11,4 +11,5 @@ Architectural Rationale for 10-Minute TTL (600 Seconds):
   inconsistencies without forcing complex, multi-system database invalidation triggers.
 """
 
+# Default TTL — override via settings.score_cache_ttl_seconds in production.
 SCORE_CACHE_TTL_SECONDS = 600

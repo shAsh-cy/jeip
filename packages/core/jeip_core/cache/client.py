@@ -21,15 +21,23 @@ class ScoreCacheClient:
     Pydantic serialization/deserialization.
     """
 
-    def __init__(self, redis_client: object, key_builder: CacheKeyBuilder) -> None:
+    def __init__(
+        self,
+        redis_client: object,
+        key_builder: CacheKeyBuilder,
+        ttl_seconds: int = SCORE_CACHE_TTL_SECONDS,
+    ) -> None:
         """Initialise the cache client.
 
         Args:
             redis_client: An active async Redis connection instance (supporting get/set/delete).
             key_builder: CacheKeyBuilder instance to resolve namespaced keys.
+            ttl_seconds: Time-to-live for cached entries. Defaults to SCORE_CACHE_TTL_SECONDS
+                         but can be overridden via settings injection from the DI layer.
         """
         self.redis_client = redis_client
         self.key_builder = key_builder
+        self._ttl_seconds = ttl_seconds
 
     async def get(self, content_hash: str) -> Optional[ScoreResult]:
         """Retrieve a cached ScoreResult by its content_hash.
@@ -80,7 +88,7 @@ class ScoreCacheClient:
             await self.redis_client.set(  # type: ignore[attr-defined]
                 key,
                 serialized_json,
-                ex=SCORE_CACHE_TTL_SECONDS,
+                ex=self._ttl_seconds,
             )
         except Exception as e:
             logger.error("Failed to write key %s to Redis cache. Error: %s", key, str(e))
