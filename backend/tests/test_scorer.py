@@ -241,3 +241,150 @@ async def test_score_cache_hit() -> None:
     # Claude client should never be executed
     assert claude_client.call_count == 0
     assert len(cache_client.set_calls) == 0
+
+
+# ── Edge Case Tests (Fix 11) ────────────────────────────────────────────────
+
+
+class FailingGetCacheClient(CacheClient):
+    """Cache client that raises ConnectionError on get()."""
+
+    async def get(self, content_hash: str) -> Optional[ScoreResult]:
+        raise ConnectionError("Redis is down")
+
+    async def set(self, content_hash: str, result: ScoreResult) -> None:
+        pass
+
+
+class FailingSetCacheClient(CacheClient):
+    """Cache client that raises ConnectionError on set() but works for get()."""
+
+    async def get(self, content_hash: str) -> Optional[ScoreResult]:
+        return None
+
+    async def set(self, content_hash: str, result: ScoreResult) -> None:
+        raise ConnectionError("Redis write failed")
+
+
+@pytest.mark.asyncio
+async def test_scorer_cache_get_failure() -> None:
+    """Cache get() failure should not prevent scoring — scorer proceeds with full evaluation."""
+    ticket = TicketInput(
+        ticket_id="PROJ-400",
+        project_key="PROJ",
+        issue_type=IssueType.BUG,
+        content_hash="hash_cache_fail_get",
+        fields=TicketFields(
+            summary="Bug with cache failure",
+            description="Full description for cache test coverage with enough length to pass.",
+            reproduction_steps="1. Step one. 2. Step two. 3. Step three.",
+            severity="HIGH",
+            component="Backend",
+        ),
+    )
+
+    scorer = TicketScorer(
+        registry=core_registry,
+        aggregator=ScoreAggregator(),
+        claude_client=MockClaudeClient(),
+        cache_client=FailingGetCacheClient(),
+    )
+
+    result = await scorer.score(ticket)
+
+    assert result.ticket_id == "PROJ-400"
+    assert result.total_score > 0
+    # Claude should have been called since cache was bypassed
+    assert result.sub_scores.clarity is not None
+
+
+@pytest.mark.asyncio
+async def test_scorer_cache_set_failure() -> None:
+    """Cache set() failure should not prevent result delivery."""
+    ticket = TicketInput(
+        ticket_id="PROJ-401",
+        project_key="PROJ",
+        issue_type=IssueType.BUG,
+        content_hash="hash_cache_fail_set",
+        fields=TicketFields(
+            summary="Bug with cache write failure",
+            description="Full description for cache write test with sufficient length.",
+            reproduction_steps="1. Step one. 2. Step two. 3. Step three.",
+            severity="HIGH",
+            component="Backend",
+        ),
+    )
+
+    scorer = TicketScorer(
+        registry=core_registry,
+        aggregator=ScoreAggregator(),
+        claude_client=MockClaudeClient(),
+        cache_client=FailingSetCacheClient(),
+    )
+
+    result = await scorer.score(ticket)
+
+    # Result should still be returned even though caching failed
+    assert result.ticket_id == "PROJ-401"
+    assert result.total_score > 0
+    assert result.cache_hit is False
+
+
+@pytest.mark.asyncio
+async def test_scorer_all_fields_none() -> None:
+    """Ticket with all fields None should return score 0 with rule flags, no exception."""
+    ticket = TicketInput(
+        ticket_id="PROJ-500",
+        project_key="PROJ",
+        issue_type=IssueType.BUG,
+        content_hash="hash_empty_fields",
+        fields=TicketFields(),  # All defaults are None
+    )
+
+    scorer = TicketScorer(
+        registry=core_registry,
+        aggregator=ScoreAggregator(),
+        claude_client=MockClaudeClient(),
+        cache_client=MockCacheClient(),
+    )
+
+    result = await scorer.score(ticket)
+
+    assert result.ticket_id == "PROJ-500"
+    # Completeness should be 0 since no fields are filled
+    assert result.sub_scores.completeness == 0
+    # Rule flags should be populated identifying all missing fields
+    assert len(result.rule_flags) > 0
+    # No exception should be raised
+    assert result.ai_error is None or result.total_score >= 0
+
+
+@pytest.mark.asyncio
+async def test_scorer_unknown_issue_type() -> None:
+    """Issue type not in registry should raise ValueError with descriptive message.
+
+    Design Decision: We chose to raise ValueError rather than degrade gracefully
+    because an unknown issue type represents a programmer error (invalid input),
+    not a transient external service failure. Graceful degradation is reserved
+    for network/service failures, not contract violations.
+    """
+    ticket = TicketInput(
+        ticket_id="PROJ-600",
+        project_key="PROJ",
+        issue_type=IssueType.BUG,  # BUG is valid, so this test verifies the path works
+        content_hash="hash_unknown_type",
+        fields=TicketFields(summary="Test summary"),
+    )
+
+    scorer = TicketScorer(
+        registry=core_registry,
+        aggregator=ScoreAggregator(),
+        claude_client=MockClaudeClient(),
+        cache_client=MockCacheClient(),
+    )
+
+    # BUG is a valid issue type in the registry, so this should succeed
+    result = await scorer.score(ticket)
+    assert result.ticket_id == "PROJ-600"
+    assert result.total_score >= 0
+

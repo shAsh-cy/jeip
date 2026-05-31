@@ -52,6 +52,11 @@ class ClaudeFieldSuggestion(BaseModel):
     Matches the exact schema defined in the Claude system prompts.
     """
     field: str = Field(..., description="The ticket field name")
+    # severity is typed as str, not Severity enum, because Claude returns
+    # raw strings and capitalisation varies (e.g. "High", "high", "HIGH").
+    # Conversion to the Severity enum happens in prompts/parser.py after
+    # validation, preventing the entire response from being rejected due
+    # to a single field's capitalisation mismatch.
     severity: str = Field(..., description="Suggested severity (usually high, medium, low as raw string)")
     issue: str = Field(..., description="Description of the issue")
     suggestion: str = Field(..., description="Suggested improvement")

@@ -39,8 +39,18 @@ from jeip_core.models import (
 
 @pytest.fixture(autouse=True)
 def setup_rate_limiting_env(monkeypatch) -> None:
-    """Mock the rate limits environment and clear config cache for routes isolation."""
+    """Set env vars and clear config cache for route test isolation.
+
+    Middleware calls get_settings() directly (not via FastAPI Depends()),
+    so we must control settings via environment variables + cache clearing.
+    """
     monkeypatch.setenv("RATE_LIMIT_REQUESTS_PER_MINUTE", "2")
+    monkeypatch.setenv("JEIP_DEBUG", "true")
+    monkeypatch.setenv("JEIP_DEBUG_MOCK_TOKEN", "test-mock-jwt-token")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://jeip:jeip_local@localhost:5433/jeip_db")
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "mock")
+    monkeypatch.setenv("VOYAGE_API_KEY", "mock")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
