@@ -3,19 +3,7 @@ import { textColors, borderColors, surfaceColors } from "../../tokens/colors";
 import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
 
-export interface ErrorBoundaryProps {
-  children: ReactNode;
-  /** Custom fallback component or a render function receiving the error */
-  fallback?: ReactNode | ((error: Error, errorInfo: ErrorInfo) => ReactNode);
-  /** Optional callback fired when an error is caught */
-  onError?: (error: Error, errorInfo: ErrorInfo) => void;
-}
-
-export interface ErrorBoundaryState {
-  hasError: boolean;
-  error: Error | null;
-  errorInfo: ErrorInfo | null;
-}
+import { ErrorBoundaryProps, ErrorBoundaryState } from "./ErrorBoundary.types";
 
 /**
  * ErrorBoundary catches runtime exceptions in its child component tree.

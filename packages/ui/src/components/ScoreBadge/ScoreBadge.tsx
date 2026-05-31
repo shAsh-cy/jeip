@@ -4,15 +4,7 @@ import { formatScore } from "../../utils/formatScore";
 import { scoreColors, textColors } from "../../tokens/colors";
 import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
-
-export interface ScoreBadgeProps {
-  /** The numeric ticket score (expected 0-100) */
-  score: number;
-  /** Optional class name override */
-  className?: string;
-  /** Custom inline style overrides */
-  style?: React.CSSProperties;
-}
+import { ScoreBadgeProps } from "./ScoreBadge.types";
 
 /**
  * ScoreBadge renders a polished compact status pill representing a ticket's quality tier.

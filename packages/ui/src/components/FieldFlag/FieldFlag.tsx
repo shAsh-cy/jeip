@@ -2,19 +2,7 @@ import React from "react";
 import { textColors, borderColors, scoreColors } from "../../tokens/colors";
 import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
-
-export interface FieldFlagProps {
-  /** The name of the ticket field containing the failure, e.g. "description" */
-  field: string;
-  /** Severity level: HIGH (red), MEDIUM (amber), LOW (grey/blue) */
-  severity: "HIGH" | "MEDIUM" | "LOW";
-  /** Instructional failure message */
-  message: string;
-  /** Optional class name */
-  className?: string;
-  /** Optional style override */
-  style?: React.CSSProperties;
-}
+import { FieldFlagProps } from "./FieldFlag.types";
 
 /**
  * FieldFlag renders a premium completeness violation card.

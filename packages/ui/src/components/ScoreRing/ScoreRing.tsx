@@ -5,21 +5,7 @@ import { scoreColors, textColors } from "../../tokens/colors";
 import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
 import { injectStyles } from "../../utils/injectStyles";
-
-export interface ScoreRingProps {
-  /** The composite quality score (0 to 100) */
-  score: number;
-  /** Width and height of the SVG element in pixels (defaults to 120) */
-  size?: number;
-  /** Thickness of the ring stroke in pixels (defaults to 10) */
-  strokeWidth?: number;
-  /** If true, shows a pulsing dot and loading indicator inside the ring */
-  isPending?: boolean;
-  /** Optional class name */
-  className?: string;
-  /** Optional style override */
-  style?: React.CSSProperties;
-}
+import { ScoreRingProps } from "./ScoreRing.types";
 
 /**
  * ScoreRing presents a premium, animated SVG circle representing the quality score.

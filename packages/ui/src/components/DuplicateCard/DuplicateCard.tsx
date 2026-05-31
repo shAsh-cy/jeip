@@ -5,30 +5,7 @@ import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { injectStyles } from "../../utils/injectStyles";
 
-export interface DuplicateMatch {
-  ticket_key: string;
-  title: string;
-  similarity: number;
-  issue_type: string;
-  created: string;
-}
-
-export interface DuplicateResult {
-  duplicates: DuplicateMatch[];
-}
-
-export interface DuplicateCardProps {
-  /** The duplicate detection result from pgvector search */
-  duplicateResult: DuplicateResult | null;
-  /** Whether the duplicate query is active in the background */
-  isLoading?: boolean;
-  /** Callback when the user clicks a duplicate ticket reference */
-  onMatchClick?: (ticketKey: string) => void;
-  /** Optional class name */
-  className?: string;
-  /** Optional style override */
-  style?: React.CSSProperties;
-}
+import { DuplicateMatch, DuplicateResult, DuplicateCardProps } from "./DuplicateCard.types";
 
 /**
  * DuplicateCard highlights near-duplicate tickets using vector similarity.

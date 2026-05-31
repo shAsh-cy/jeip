@@ -4,25 +4,7 @@ import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
 import { injectStyles } from "../../utils/injectStyles";
 
-export interface AISuggestion {
-  field: string;
-  severity: "HIGH" | "MEDIUM" | "LOW";
-  confidence: "HIGH" | "MEDIUM" | "LOW";
-  issue: string;
-  suggestion: string;
-  rewrite?: string | null;
-}
-
-export interface SuggestionCardProps {
-  /** The server-side recommendation data */
-  suggestion: AISuggestion;
-  /** The current value of this field in the Jira ticket (for diff comparison) */
-  originalValue?: string | null;
-  /** Optional class name */
-  className?: string;
-  /** Optional inline style override */
-  style?: React.CSSProperties;
-}
+import { AISuggestion, SuggestionCardProps } from "./SuggestionCard.types";
 
 /**
  * SuggestionCard is a premium collapsible accordion presenting AI-generated rewrites.

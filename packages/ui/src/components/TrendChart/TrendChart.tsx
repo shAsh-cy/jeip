@@ -4,22 +4,7 @@ import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
 import { injectStyles } from "../../utils/injectStyles";
 
-export interface WeeklyTrendPoint {
-  week_start: string;
-  average_score: number;
-  ticket_count: number;
-}
-
-export interface TrendChartProps {
-  /** Time-series quality score history points */
-  points: WeeklyTrendPoint[];
-  /** Fixed height of the chart canvas (defaults to 160) */
-  height?: number;
-  /** Optional class name */
-  className?: string;
-  /** Optional style override */
-  style?: React.CSSProperties;
-}
+import { WeeklyTrendPoint, TrendChartProps } from "./TrendChart.types";
 
 /**
  * TrendChart is a polished, dependency-free SVG time-series visualizer.

@@ -3,21 +3,7 @@ import { textColors, borderColors, scoreColors, surfaceColors } from "../../toke
 import { spacing } from "../../tokens/spacing";
 import { fontFamily, fontSize, fontWeight } from "../../tokens/typography";
 
-export interface CommonFailure {
-  field_name: string;
-  failure_type: string;
-  count: number;
-  percentage: number;
-}
-
-export interface FailureListProps {
-  /** Unfiltered list of frequent quality failures from project analytics */
-  failures: CommonFailure[];
-  /** Optional class name */
-  className?: string;
-  /** Optional style override */
-  style?: React.CSSProperties;
-}
+import { CommonFailure, FailureListProps } from "./FailureList.types";
 
 /**
  * FailureList renders a ranked list of frequent ticket quality failures.
