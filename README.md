@@ -1,15 +1,15 @@
 # Jira Engineering Intelligence Platform (JEIP)
 
-The Jira Engineering Intelligence Platform (JEIP) is a production-grade Atlassian Forge Custom UI application designed to solve user-story drift, ticket quality degradation, and duplicate work within agile engineering teams. By combining a deterministic, low-latency local rule engine with advanced large language model (LLM) critique, JEIP identifies incomplete, vague, or gameable Jira tickets in real time as engineers edit them. The platform empowers engineering leads, product managers, and software engineers to maintain high standards of ticket hygiene, prevent duplicate stories through semantic vector search, and monitor sprint-level ticket quality trends via an interactive, secure project analytics dashboard.
+The Jira Engineering Intelligence Platform (JEIP) is a Forge Custom UI application that identifies incomplete, vague, or duplicate Jira tickets in real time. It solves the problem of ticket quality degradation and duplicate work in agile teams by running local rule checks and language model analyses on ticket descriptions as engineers write them.
 
 ---
 
 ## Architecture
 
-JEIP is built upon a highly modular, decoupled architecture consisting of a React + TypeScript Custom UI, a FastAPI asynchronous backend, and PostgreSQL + Redis persistence services. Below are the three key technical lifecycles illustrating request propagation, quality scoring, and near-duplicate vector queries:
+JEIP consists of a React Custom UI, a FastAPI backend, and PostgreSQL and Redis persistence layers. Below are the three technical lifecycles illustrating the request flow, the scoring engine, and the vector search pipeline.
 
 ### 1. Unified Client-Server Request Flow
-The sequence below illustrates the end-to-end request lifecycle from the moment a user pauses typing in the Jira issue editor, through client-side debouncing and cryptographically secure hashing, to the parallel liveness-protected backend ingestion gateways, cache checks in Redis, and final Custom UI rendering.
+This sequence shows the request lifecycle from the moment a user pauses typing, through client-side debouncing and hashing, to the backend ingestion, Redis cache checks, and Custom UI rendering.
 
 ```mermaid
 sequenceDiagram
@@ -109,8 +109,8 @@ sequenceDiagram
     end
 ```
 
-### 2. Isolated Quality Scoring Engine
-The flowchart below traces the synchronous-to-asynchronous progression of ticket evaluation inside `TicketScorer`. It details the isolated rule checker lookup, completeness sub-scoring, confidence derivation, structured Anthropic Claude API querying, and the robust fallback pathway that re-normalizes weights to handle external API failures.
+### 2. Quality Scoring Engine
+This flowchart traces the progression of ticket evaluation inside `TicketScorer`. It illustrates how the rule checker evaluates completeness, derives confidence levels, queries the Anthropic API, and handles external API failures by re-normalizing weights.
 
 ```mermaid
 flowchart TD
@@ -121,7 +121,7 @@ flowchart TD
     E --> F["ClaudePayloadBuilder.build() assembles payload with completeness as context"]
     F --> G["ClaudeClient.call() sends payload to Anthropic API"]
     
-    G --> H{ClaudeResponseParser.parse() validates response}
+    G --> H{Does ClaudeResponseParser return valid JSON?}
     
     H -->|Parse Success| I["Extract AISubScores (clarity, actionability, reproducibility, specificity)"]
     I --> J["ScoreAggregator adds AI sub-scores to SubScores model"]
@@ -141,8 +141,8 @@ flowchart TD
     style N fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
 ```
 
-### 3. Near-Duplicate Vector Similarity Pipeline
-The flowchart below maps the semantic duplication checking pathway. It demonstrates the preparation of canonical ticket text, the check-before-generate idempotency boundary for vector generation via Voyage AI, and the pgvector similarity lookup filter implemented directly in PostgreSQL.
+### 3. Duplicate Vector Similarity Pipeline
+This flowchart shows the duplicate checking pathway. It traces the canonical text preparation, the embedding lookup check, and the pgvector similarity query in PostgreSQL.
 
 ```mermaid
 flowchart TD
@@ -178,7 +178,7 @@ flowchart TD
 
 ## Tech Stack
 
-The technology stack has been selected to ensure high concurrency, transactional integrity, low operational complexity, and strict type safety across the entire monorepo:
+This stack supports low latency, transactional integrity, and static type safety across the monorepo:
 
 | Layer | Technology | Why |
 | :--- | :--- | :--- |
@@ -200,11 +200,11 @@ JEIP is optimized for real-time interaction in the Jira sidebar, demanding stric
 
 | Operation / Metric | Target SLA | Strategy |
 | :--- | :--- | :--- |
-| **Local Rule Checking** | < 150ms | Synchronous, fully compiled deterministic Python verification |
-| **Cache Retrieval** | < 20ms | Redis in-memory lookup via namespaced content hash keys |
-| **Asynchronous AI Ingestion** | < 3.0s | Non-blocking, isolated network tasks utilizing Claude Haiku |
-| **Duplicate Detection Query** | < 500ms | Voyage AI generation combined with pgvector indexed search |
-| **End-to-End Sidebar Render** | < 4.0s | Debounced client-side Web Crypto hashing, parallel backend routing |
+| **Local Rule Checking** | < 150ms | Deterministic Python checks run synchronously on the server. |
+| **Cache Retrieval** | < 20ms | Redis checks the cached score by content hash. |
+| **Asynchronous AI Ingestion** | < 3.0s | FastAPI processes Claude queries as non-blocking tasks. |
+| **Duplicate Detection Query** | < 500ms | We generate Voyage embeddings and run a pgvector query. |
+| **End-to-End Sidebar Render** | < 4.0s | The client hashes content to coordinate parallel requests. |
 
 ---
 
@@ -214,20 +214,20 @@ To comply with Atlassian security standards and minimize storage footprints, JEI
 
 | Data Class | Retention Policy | Purpose / Design Decisiveness |
 | :--- | :--- | :--- |
-| **High-Dimensional Embeddings** | 90 Days | Retained for near-duplicate search; garbage collected to limit pgvector index overhead. |
-| **Quality Score Aggregates** | Indefinite | Preserved in PostgreSQL for historical trend reporting and sprint dashboard analytics. |
-| **Raw Ticket Content** | Never Persisted | Kept strictly in memory during execution; only the cryptographic content hash is saved. |
+| **High-Dimensional Embeddings** | 90 Days | We store embeddings for duplicate search and prune them to limit database index size. |
+| **Quality Score Aggregates** | Indefinite | We keep historical scores for trend reporting and analytics. |
+| **Raw Ticket Content** | Never Persisted | We keep ticket content in memory and store only the cryptographic content hash. |
 
 ---
 
 ## Demo
 
-The complete 60-second interactive demo walks through the core capabilities of the platform inside a Jira issue:
+This walkthrough shows the platform capabilities inside a Jira issue.
 
-1. **Step 1: The Incomplete Ticket**: Create a new Bug ticket with summary `Login broken` and description `It doesn't work`. Pause typing for 2s. Observe the rule engine instantly return a score of **7/100** with 5 failed completeness flags.
-2. **Step 2: Score Jump on Update**: Replace the fields with a highly descriptive bug report (e.g., including reproduction steps, high severity, and targeted components). Pause typing. Observe the score dynamically jump to **74/100**, the Score Ring transition to green, and Claude return high-confidence rewrite suggestions.
-3. **Step 3: Duplicate Warning**: Create another ticket `DEMO-DUPE-B` with semantically identical details to another existing ticket. Pause typing. Observe the platform trigger a near-duplicate card displaying a **85% match** warning, preventing duplicate tasks.
-4. **Step 4: Quality Control Center**: Open the project analytics page from the navigation sidebar. Observe real-time sprint average quality trends, 5-tier distributions, and ranked team failure statistics compiled from historical pgvector logs.
+1. **Step 1: The Incomplete Ticket**: Create a new Bug ticket with the summary `Login broken` and the description `It doesn't work`. Pause typing for 2 seconds. The rule engine returns a score of **7/100** with 5 failed completeness flags.
+2. **Step 2: Score Jump on Update**: Replace the fields with a descriptive bug report containing reproduction steps, severity, and targeted components. Pause typing. The score jumps to **74/100**, the Score Ring transitions to green, and the AI panel shows suggested rewrites.
+3. **Step 3: Duplicate Warning**: Create another ticket with identical details to an existing ticket. Pause typing. The interface displays a card warning of an **85% match**.
+4. **Step 4: Analytics Dashboard**: Open the project analytics page from the navigation sidebar. The dashboard displays average quality trends, score distributions, and ranked failure statistics compiled from the database.
 
 ---
 
@@ -243,7 +243,7 @@ The complete 60-second interactive demo walks through the core capabilities of t
 
 ## Running Locally
 
-Follow these steps to bootstrap your local environment, seed analytics, and deploy the Forge app:
+Set up the local environment, seed the database, and deploy the Forge app.
 
 1. **Clone the repository**:
    ```bash
@@ -252,31 +252,31 @@ Follow these steps to bootstrap your local environment, seed analytics, and depl
    ```
 
 2. **Configure environment settings**:
-   Copy `.env.example` to `.env` and fill in the required API keys and connection parameters:
+   Copy the template file and enter the API keys:
    ```bash
    cp .env.example .env
    ```
 
-3. **Spin up Docker services**:
-   Start the database, caching, and backend servers:
+3. **Start services**:
+   Start the backend, database, and cache:
    ```bash
    docker-compose up -d
    ```
 
-4. **Run database migrations**:
-   Apply SQL schema structures using Alembic:
+4. **Run migrations**:
+   Apply database migrations with Alembic:
    ```bash
    docker-compose exec backend alembic upgrade head
    ```
 
-5. **Seed analytics telemetry data**:
-   Seed realistic, statistically structured historical data over a 12-week range:
+5. **Seed analytics**:
+   Seed historical data over a 12-week range:
    ```bash
    docker-compose exec backend python scripts/seed_analytics.py --project DEMO --weeks 12
    ```
 
-6. **Deploy the Forge app**:
-   Register, build, and deploy the React Custom UI app:
+6. **Deploy the app**:
+   Register and deploy the Forge app:
    ```bash
    cd forge-app
    forge register
@@ -284,35 +284,55 @@ Follow these steps to bootstrap your local environment, seed analytics, and depl
    forge install
    ```
 
-7. **Open a Jira Ticket**:
-   Navigate to your Jira Cloud development site and open any issue; the JEIP Sidebar Panel will instantly render inside the issue options sidebar.
+7. **Open an issue**:
+   Open an issue in your Jira Cloud instance to load the sidebar panel.
 
 ---
 
 ## Running Tests
 
-The platform includes a robust testing boundary separating fast unit tests from the golden benchmark evaluation suite:
+The test suite separates unit and integration tests from the evaluation benchmarks.
 
-*   **Unit and Integration Tests**: Runs the fully isolated fast-feedback unit and middleware tests:
+*   **Unit and Integration Tests**: Run local unit and middleware tests:
     ```bash
     cd backend
     pytest -m "not benchmark"
     ```
-*   **Evaluation Suite (Golden Benchmarks)**: Runs the complete anti-gaming regression dataset (65 tickets) offline-isolated via conftest mock injections:
+*   **Evaluation Benchmarks**: Run the regression tests against the 65 golden tickets:
     ```bash
+    cd backend
     pytest -m benchmark
     ```
 
-**Expected Result**: All 65 golden tickets successfully score within their category-appropriate SLA thresholds, 27 tests (including the 8 evaluation scenarios) are verified green, and zero warnings are generated.
+**Expected Result**: All tests pass, and evaluations score within their specified thresholds.
 
 ---
 
 ## Design Decisions
 
-Every architectural decision in JEIP has been designed to be highly defensible in senior software engineering interviews:
+This section explains the engineering tradeoffs made in the design of the platform.
 
-1. **Hybrid Deterministic Rules + LLM Evaluation**: Traditional pure-AI scoring is susceptible to model drift, high latency, and high token costs. By wrapping evaluations in a deterministic local rule engine first, we catch simple field omissions (completeness score) in under 150ms before even invoking Claude. This bounds AI costs, guides model context via pre-computed parameters, and guarantees consistent baseline quality assertions.
-2. **PostgreSQL `pgvector` over Dedicated Vector Databases**: In keeping with the principle of reducing system operational complexity, `pgvector` is utilized directly inside PostgreSQL 16. This removes the overhead of deploying, syncing, and learning a separate vector database cluster (like Pinecone or Milvus). It lets us run high-performance cosine distance calculations (`<=>`) alongside relational joins (`ScoreRecord`) in a single ACID-compliant transactional query.
-3. **Decoupled Confidence Derivation**: AI model confidence ratings can fluctuate due to prompt phrasing variations. Rather than relying on Claude to self-assess its confidence level, confidence is computed algorithmically on the server side using the deterministic completeness score. Sparse tickets automatically map suggestions to `LOW` or `MEDIUM` confidence to alert engineers of high-entropy LLM critiques, maintaining platform trust.
-4. **Project-Level Analytics vs. Team-Level**: Team assignments in Jira are frequently volatile, mapping differently across organizations via custom fields, group assignments, or sprint filters. Mappings based on project boundaries (`project_key`) align directly with Jira's permission scopes and database foreign keys, ensuring highly robust data integrity, low query joins overhead, and clean multitenant tenant isolation.
-5. **In-Memory Rate Limiting for Phase 1**: To prevent malicious API abuse or denial of service attempts on external endpoints, rate limits are enforced via middleware using sliding-window deques inside backend memory. While this resets on container restart, it avoids unnecessary network latency during early-stage scale and provides a clean, well-documented architecture that is easily migratable to Redis-backed limit counters as demand climbs.
+1. **Hybrid Rules and LLM Evaluation**
+   * **Problem**: Pure LLM evaluation is slow, expensive, and subject to model drift.
+   * **Solution**: We run a deterministic local rule check first, then query the LLM only for advanced quality critiques.
+   * **Tradeoff**: Running rule checks locally catches simple field omissions in under 150ms and saves LLM token costs. This approach also allows us to pass pre-computed parameters to the LLM to guide its analysis.
+
+2. **PostgreSQL `pgvector` over a Dedicated Vector Database**
+   * **Problem**: Storing and searching high-dimensional embeddings usually requires a dedicated vector database, which increases infrastructure and synchronization overhead.
+   * **Solution**: We use the `pgvector` extension directly inside PostgreSQL 16.
+   * **Tradeoff**: Using `pgvector` eliminates the operational overhead of managing a separate database cluster. It allows us to perform cosine distance queries alongside standard relational queries in a single transaction.
+
+3. **Decoupled Confidence Derivation**
+   * **Problem**: LLM confidence scores fluctuate based on prompt phrasing and model temperature, making direct self-assessment unreliable.
+   * **Solution**: We compute confidence algorithmically on the server based on the local completeness score.
+   * **Tradeoff**: Server-side confidence calculations guarantee that sparse or low-completeness tickets automatically map suggestions to low or medium confidence. This ensures that engineers receive warnings about high-entropy suggestions without relying on the LLM to rate itself.
+
+4. **Project-Level Analytics**
+   * **Problem**: Jira team assignments are volatile and map to custom fields or sprint filters that vary across organizations.
+   * **Solution**: We aggregate analytics strictly by project boundaries (`project_key`).
+   * **Tradeoff**: Project keys are stable, align with Jira permission scopes, and map to primary database foreign keys. This simplifies SQL joins and guarantees clean multitenant tenant isolation.
+
+5. **In-Memory Rate Limiting**
+   * **Problem**: We need to protect external API endpoints from abuse and denial of service attacks without introducing database network latency.
+   * **Solution**: We enforce rate limits per user via sliding-window deques stored in backend memory.
+   * **Tradeoff**: Storing sliding windows in memory keeps requests fast and avoids a Redis network hop. Although counters reset when the application container restarts, this is an acceptable tradeoff for early-stage deployments, and the middleware can be migrated to Redis-backed counters later if needed.
