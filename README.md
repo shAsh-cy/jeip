@@ -123,11 +123,9 @@ flowchart TD
     
     G --> H{ClaudeResponseParser.parse() validates response}
     
-    %% Branch: Parse Success
     H -->|Parse Success| I["Extract AISubScores (clarity, actionability, reproducibility, specificity)"]
     I --> J["ScoreAggregator adds AI sub-scores to SubScores model"]
     
-    %% Branch: Parse Failure / API degraded
     H -->|Parse Failure / Timeout| K["FallbackResponseBuilder: creates rule-only fallback result"]
     K --> L["SubScores model retains None for AI quality metrics"]
     
