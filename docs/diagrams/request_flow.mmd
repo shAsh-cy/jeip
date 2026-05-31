@@ -1,0 +1,95 @@
+sequenceDiagram
+    autonumber
+    actor User as Engineer (Jira Panel)
+    participant Client as Custom UI (React)
+    participant Middleware as Auth & Limit Middleware
+    participant Scorer as FastAPI (TicketScorer)
+    participant Rules as Deterministic Rules
+    participant Redis as Redis Cache (Redis 7)
+    participant Claude as Claude Client (Haiku)
+    participant DupeService as Duplicate Detection
+    participant Voyage as Voyage AI (voyage-3-lite)
+    participant DB as PostgreSQL (pgvector)
+
+    %% UI Edit and Debounced Trigger Phase
+    User->>Client: Edits Jira Ticket Fields (summary, description, etc.)
+    Note over Client: useDebounce waits for 2s idle time
+    Client->>Client: Compute client-side content_hash
+
+    %% API Ingestion and Protection Phase
+    par Pipeline 1: Scoring and Evaluation
+        Client->>Middleware: POST /api/v1/score-ticket (JWT + payload)
+        activate Middleware
+        Note over Middleware: Validate JWT Atlassian Token
+        Note over Middleware: Rate Limiter checks sliding-window requests
+        Middleware->>Scorer: Forward validated payload
+        deactivate Middleware
+        activate Scorer
+
+        %% Scoring Semantic Caching Check
+        Scorer->>Redis: Query cached score by content_hash
+        activate Redis
+        alt Cache Hit
+            Redis-->>Scorer: Return cached ScoreResult (cache_hit=True)
+            Scorer-->>Client: Return cached evaluation immediately
+        else Cache Miss
+            Redis-->>Scorer: Return None (cache_hit=False)
+            deactivate Redis
+
+            %% Rule Engine Execution
+            Scorer->>Rules: Select checker & check() completeness
+            Rules-->>Scorer: Return List[RuleResult] & completeness score
+
+            %% Claude Asynchronous Quality Analysis
+            Scorer->>Claude: POST analyze() (completeness score + field text)
+            activate Claude
+            alt Claude Success
+                Claude-->>Scorer: Return structured JSON (critique + sub-scores)
+            else Claude Malformed Response / API Timeout
+                Note over Claude: Graceful degradation logic triggered
+                Claude-->>Scorer: Return fallback (ai_error details)
+            end
+            deactivate Claude
+
+            %% Aggregation & Cache Writing
+            Note over Scorer: Compile rules and AI sub-scores
+            Note over Scorer: aggregate() and compute_total() composite score
+            Scorer->>Redis: Cache compiled ScoreResult under content_hash
+            Scorer-->>Client: Return final assembled ScoreResult
+            deactivate Scorer
+        end
+
+        %% React Client-Side Consolidation
+        Note over Client: Consolidated State Update:<br/>Phase 1 (Completeness Rules) & Phase 2 (AI Critique)
+        Client->>User: Render highlights, rule flags, and rewrites
+    
+    %% Parallel Near-Duplicate Semantic Scan Pipeline
+    and Pipeline 2: Near-Duplicate Scan
+        Client->>DupeService: POST /api/v1/find-duplicates
+        activate DupeService
+        
+        %% Idempotency Embedding Fetch Check
+        DupeService->>DB: Query exists check by content_hash
+        activate DB
+        alt Embedding Exists
+            DB-->>DupeService: Return existing vector embedding
+        else Embedding Not Exists
+            DB-->>DupeService: Return None
+            deactivate DB
+            DupeService->>Voyage: generate() embedding vector
+            activate Voyage
+            Voyage-->>DupeService: Return float vector list [1024]
+            deactivate Voyage
+            DupeService->>DB: store() vector idempotently
+        end
+
+        %% Semantic search via pgvector
+        DupeService->>DB: find_similar() (cosine distance query, project filter, threshold=0.82)
+        activate DB
+        DB-->>DupeService: Return ranked DuplicateMatch list
+        deactivate DB
+        DupeService-->>Client: Return DuplicateResult
+        deactivate DupeService
+        Note over Client: Update DuplicateCard state
+        Client->>User: Display potential duplicate warnings in panel
+    end

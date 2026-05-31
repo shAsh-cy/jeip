@@ -1,0 +1,27 @@
+flowchart TD
+    A[TicketInput enters DuplicateDetectionService] --> B["VoyageEmbeddingClient.prepare_text() creates canonical text"]
+    B --> C{SimilaritySearcher checks: does embedding exist for content_hash?}
+    
+    %% Branch: exists
+    C -->|Exists| D[Skip embedding generation and retrieve cached float vector]
+    
+    %% Branch: not exists
+    C -->|Not Exists| E{Voyage AI generate embedding}
+    
+    %% Voyage Success / Failure
+    E -->|Voyage API Success| F["store() vector idempotently in PostgreSQL with content_hash"]
+    E -->|Voyage API Failure| G["Log telemetry error and degrade gracefully"]
+    
+    D --> H["pgvector cosine similarity query (<=>) with project_key filter & exclude self ticket_id"]
+    F --> H
+    
+    H --> I{"Apply threshold filter (>= 0.82 similarity / <= 0.18 distance)"}
+    I --> J["Slice and return Top 3 ranked results as DuplicateResult"]
+    G --> K["Return empty DuplicateResult (duplicates=[]) to avoid blocking ingestion pipeline"]
+
+    style A fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
+    style C fill:#ede7f6,stroke:#5e35b1,stroke-width:2px
+    style E fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    style G fill:#ffebee,stroke:#c62828,stroke-width:2px
+    style J fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style K fill:#eceff1,stroke:#37474f,stroke-width:2px

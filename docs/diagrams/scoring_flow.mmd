@@ -1,0 +1,28 @@
+flowchart TD
+    A[TicketInput enters TicketScorer] --> B[RuleCheckerRegistry selects correct checker by IssueType]
+    B --> C["RuleChecker.check() produces List[RuleResult]"]
+    C --> D["ScoreAggregator.aggregate() computes completeness sub-score"]
+    D --> E["confidence.py derives confidence level per weak field"]
+    E --> F["ClaudePayloadBuilder.build() assembles payload with completeness as context"]
+    F --> G["ClaudeClient.call() sends payload to Anthropic API"]
+    
+    G --> H{ClaudeResponseParser.parse() validates response}
+    
+    %% Branch: Parse Success
+    H -->|Parse Success| I["Extract AISubScores (clarity, actionability, reproducibility, specificity)"]
+    I --> J["ScoreAggregator adds AI sub-scores to SubScores model"]
+    
+    %% Branch: Parse Failure / API degraded
+    H -->|Parse Failure / Timeout| K["FallbackResponseBuilder: creates rule-only fallback result"]
+    K --> L["SubScores model retains None for AI quality metrics"]
+    
+    J --> M["ScoreAggregator.compute_total() applies platform weights (re-normalization if AI degraded)"]
+    L --> M
+    
+    M --> N["ScoreResult assembled (re-normalized score, rule flags, and suggestions) and returned"]
+
+    style A fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
+    style G fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    style H fill:#ede7f6,stroke:#5e35b1,stroke-width:2px
+    style K fill:#ffebee,stroke:#c62828,stroke-width:2px
+    style N fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
