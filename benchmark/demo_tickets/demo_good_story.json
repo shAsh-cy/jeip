@@ -1,0 +1,11 @@
+{
+  "ticket_id": "DEMO-GOOD-STORY",
+  "issue_type": "STORY",
+  "fields": {
+    "summary": "As an API developer, I want token-based rate limiting to prevent service denial",
+    "description": "We need to protect our public API endpoints from denial-of-service attempts. As an API developer, I want to implement token-based rate limiting using Redis token bucket algorithm so that we can guarantee service availability.",
+    "acceptance_criteria": "Scenario: Rate limit exceeded. Given client has exhausted limit. When request made. Then return 429 status.",
+    "story_points": "5",
+    "assignee": "Alex Developer"
+  }
+}

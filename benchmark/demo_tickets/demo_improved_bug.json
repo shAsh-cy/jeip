@@ -1,0 +1,11 @@
+{
+  "ticket_id": "DEMO-IMPROVED-BUG",
+  "issue_type": "BUG",
+  "fields": {
+    "summary": "Critical memory leak in cache ingestion worker during heavy load",
+    "description": "Under high traffic volume, the cache ingestion worker experiences a gradual memory leak. Expected outcome: stable memory. Actual outcome: memory leak leads to crash.",
+    "reproduction_steps": "1. Spin up worker. 2. Generate 1000 req/sec load. 3. Monitor memory RSS.",
+    "severity": "HIGH",
+    "component": "Cache-Worker"
+  }
+}

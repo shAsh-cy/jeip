@@ -1,0 +1,11 @@
+{
+  "ticket_id": "DEMO-WEAK-BUG",
+  "issue_type": "BUG",
+  "fields": {
+    "summary": "Login broken",
+    "description": "It doesn't work",
+    "reproduction_steps": "",
+    "severity": "",
+    "component": ""
+  }
+}

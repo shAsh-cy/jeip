@@ -1,0 +1,11 @@
+{
+  "ticket_id": "DEMO-DUPE-A",
+  "issue_type": "BUG",
+  "fields": {
+    "summary": "Database pool exhaustion on peak checkout load",
+    "description": "During peak load spikes on checkout backend, the connection pool runs out of open slots, raising connection timeouts.",
+    "reproduction_steps": "1. Simulate 200 concurrent checkouts. 2. Observe pool statistics and check for errors.",
+    "severity": "CRITICAL",
+    "component": "Database-Pool"
+  }
+}

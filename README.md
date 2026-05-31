@@ -222,6 +222,17 @@ To comply with Atlassian security standards and minimize storage footprints, JEI
 
 ---
 
+## Demo
+
+The complete 60-second interactive demo walks through the core capabilities of the platform inside a Jira issue:
+
+1. **Step 1: The Incomplete Ticket**: Create a new Bug ticket with summary `Login broken` and description `It doesn't work`. Pause typing for 2s. Observe the rule engine instantly return a score of **7/100** with 5 failed completeness flags.
+2. **Step 2: Score Jump on Update**: Replace the fields with a highly descriptive bug report (e.g., including reproduction steps, high severity, and targeted components). Pause typing. Observe the score dynamically jump to **74/100**, the Score Ring transition to green, and Claude return high-confidence rewrite suggestions.
+3. **Step 3: Duplicate Warning**: Create another ticket `DEMO-DUPE-B` with semantically identical details to another existing ticket. Pause typing. Observe the platform trigger a near-duplicate card displaying a **85% match** warning, preventing duplicate tasks.
+4. **Step 4: Quality Control Center**: Open the project analytics page from the navigation sidebar. Observe real-time sprint average quality trends, 5-tier distributions, and ranked team failure statistics compiled from historical pgvector logs.
+
+---
+
 ## Prerequisites
 
 - **Docker and Docker Compose** (v2.0+)

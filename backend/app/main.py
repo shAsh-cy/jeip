@@ -39,6 +39,56 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     decorators, per FastAPI >=0.109 recommendations.
     """
     settings = get_settings()
+    
+    # ── Environment Variables Startup Validation ───────────────────────────────
+    # Verify that all primary external secrets and integrations are configured.
+    # Halts startup immediately to prevent mysterious downstream runtime errors.
+    missing_vars = []
+    if not settings.database_url:
+        missing_vars.append("DATABASE_URL")
+    if not settings.redis_url:
+        missing_vars.append("REDIS_URL")
+    if not settings.anthropic_api_key:
+        missing_vars.append("ANTHROPIC_API_KEY")
+    if not settings.voyage_api_key:
+        missing_vars.append("VOYAGE_API_KEY")
+        
+    if missing_vars:
+        import sys
+        logger.error(
+            "CRITICAL STARTUP FAILURE: Required environment variables are missing or empty!\n"
+            "Missing Variables: %s\n"
+            "Please ensure these are configured in your active shell or root .env file.",
+            ", ".join(missing_vars)
+        )
+        sys.exit(1)
+
+    # ── Graceful Degradation Architecture & Fallback Pathways ──────────────────
+    # 1. PostgreSQL (pgvector):
+    #    - Failure Mode: Database offline, pool exhausted, or connection lost.
+    #    - Graceful Fallback: Caught inside DuplicateDetectionService. Logs telemetry
+    #      and yields a DuplicateResult with an empty list (duplicates=[]), allowing the
+    #      overall ticket ingestion flow to succeed without blocking the user panel.
+    #
+    # 2. Redis Cache:
+    #    - Failure Mode: Connection refused, instance crashes, or timeouts.
+    #    - Graceful Fallback: Wrapped in TicketScorer check/set catch blocks. Bypass cache
+    #      lookup and fall back directly to running full evaluations (synchronous rule checks
+    #      + Claude API) without throwing HTTP 500 errors to clients.
+    #
+    # 3. Voyage AI Embeddings:
+    #    - Failure Mode: API quota exceeded, offline service, or bad token.
+    #    - Graceful Fallback: Caught inside DuplicateDetectionService.find_duplicates.
+    #      Logs the error and degrades gracefully by returning duplicates=[], bypassing semantic
+    #      matching warnings silently while keeping issue panel loading intact.
+    #
+    # 4. Anthropic Claude API:
+    #    - Failure Mode: API timeout, malformed JSON returned, or credentials rejected.
+    #    - Graceful Fallback: Caught in TicketScorer._call_claude_safe. Aggregate scores are
+    #      dynamically re-normalized from completeness metrics alone (ScoreResult total_score),
+    #      while suggestions are set to None and ai_error is populated, maintaining clean panel
+    #      rule rendering with a fallback warning banner.
+    
     logger.info(
         "JEIP Backend starting — version=%s, database=%s",
         jeip_core.__version__,
@@ -47,6 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     yield
     logger.info("JEIP Backend shutting down")
+
 
 
 def create_app() -> FastAPI:

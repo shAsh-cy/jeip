@@ -1,0 +1,11 @@
+{
+  "ticket_id": "DEMO-DUPE-B",
+  "issue_type": "BUG",
+  "fields": {
+    "summary": "Peak load checkouts trigger database connection pool exhaustion",
+    "description": "When checkout load spikes during high concurrent peaks, the connection pool gets completely exhausted and timed out.",
+    "reproduction_steps": "1. Run concurrent simulated checkouts under high volume. 2. Review pool logs for connection timeout errors.",
+    "severity": "HIGH",
+    "component": "Database-Pool"
+  }
+}
