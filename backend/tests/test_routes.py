@@ -15,7 +15,6 @@ from app.dependencies import (
     get_analytics_service,
     get_duplicate_service,
     get_scorer,
-    get_settings,
 )
 from app.main import create_app
 from app.scorer import TicketScorer
@@ -144,6 +143,8 @@ def test_app() -> FastAPI:
         anthropic_api_key="mock",
         voyage_api_key="mock",
         rate_limit_requests_per_minute=2,  # Low limit specifically for rate-limit tests
+        debug=True,  # Enable mock auth bypass for test suite
+        debug_mock_token="test-mock-jwt-token",
     )
 
     # Register dependency overrides
@@ -205,7 +206,7 @@ async def test_protected_routes_validate_header_format(client: AsyncClient) -> N
 @pytest.mark.asyncio
 async def test_score_ticket_success(client: AsyncClient) -> None:
     """Verify scoring POST runs cleanly with valid bypass credentials."""
-    headers = {"Authorization": "Bearer mock-valid-jwt-token"}
+    headers = {"Authorization": "Bearer test-mock-jwt-token"}
     payload = {
         "ticket_id": "PROJ-101",
         "project_key": "PROJ",
@@ -231,7 +232,7 @@ async def test_score_ticket_success(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_score_ticket_validation_error(client: AsyncClient) -> None:
     """Verify Pydantic validation errors return structured 422 HTTP responses."""
-    headers = {"Authorization": "Bearer mock-valid-jwt-token"}
+    headers = {"Authorization": "Bearer test-mock-jwt-token"}
     # Send empty payload to trigger Pydantic / FastAPI schema validation failure
     response = await client.post("/api/v1/score-ticket", json={}, headers=headers)
     assert response.status_code == 422
@@ -243,7 +244,7 @@ async def test_score_ticket_validation_error(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_find_duplicates_success(client: AsyncClient) -> None:
     """Verify duplicate checking POST maps payload correctly and returns 200 matches."""
-    headers = {"Authorization": "Bearer mock-valid-jwt-token"}
+    headers = {"Authorization": "Bearer test-mock-jwt-token"}
     payload = {
         "ticket_id": "PROJ-202",
         "project_key": "PROJ",
@@ -263,7 +264,7 @@ async def test_find_duplicates_success(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_find_duplicates_empty_graceful(client: AsyncClient) -> None:
     """Verify empty duplicate lookups return 200 with an empty list (never 404 or 500)."""
-    headers = {"Authorization": "Bearer mock-valid-jwt-token"}
+    headers = {"Authorization": "Bearer test-mock-jwt-token"}
     payload = {
         "ticket_id": "EMPTY-101",
         "project_key": "PROJ",
@@ -280,7 +281,7 @@ async def test_find_duplicates_empty_graceful(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_get_project_analytics(client: AsyncClient) -> None:
     """Verify GET analytics returns structured Pydantic report payloads."""
-    headers = {"Authorization": "Bearer mock-valid-jwt-token"}
+    headers = {"Authorization": "Bearer test-mock-jwt-token"}
     response = await client.get("/api/v1/analytics/project/PROJ", headers=headers)
     assert response.status_code == 200
 
@@ -294,7 +295,7 @@ async def test_get_project_analytics(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_rate_limiting_enforced(client: AsyncClient) -> None:
     """Verify that clients are rate limited (429) when exceeding limits."""
-    headers = {"Authorization": "Bearer mock-valid-jwt-token"}
+    headers = {"Authorization": "Bearer test-mock-jwt-token"}
 
     # Test settings allow 2 requests per minute.
     # Request 1: succeeds

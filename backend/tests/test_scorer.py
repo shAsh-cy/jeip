@@ -19,7 +19,7 @@ from jeip_core.models.suggestion import ClaudeFieldSuggestion, ClaudeResponse
 from jeip_core.rules import registry as core_registry
 from jeip_core.scoring import ScoreAggregator
 from jeip_core.scoring.aggregator import AISubScores
-from app.scorer import CacheClient, ClaudeClient, EmbeddingClient, TicketScorer
+from app.scorer import CacheClient, ClaudeClient, TicketScorer
 
 
 class MockClaudeClient(ClaudeClient):
@@ -57,11 +57,6 @@ class MockClaudeClient(ClaudeClient):
         return response, ai_scores
 
 
-class MockEmbeddingClient(EmbeddingClient):
-    """Mock implementation of EmbeddingClient."""
-
-    async def get_embedding(self, text: str) -> List[float]:
-        return [0.1] * 1024
 
 
 class MockCacheClient(CacheClient):
@@ -104,14 +99,12 @@ async def test_score_success() -> None:
 
     aggregator = ScoreAggregator()
     claude_client = MockClaudeClient()
-    embedding_client = MockEmbeddingClient()
     cache_client = MockCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=aggregator,
         claude_client=claude_client,
-        embedding_client=embedding_client,
         cache_client=cache_client,
     )
 
@@ -163,14 +156,12 @@ async def test_score_claude_failure() -> None:
 
     aggregator = ScoreAggregator()
     claude_client = MockClaudeClient(should_fail=True)
-    embedding_client = MockEmbeddingClient()
     cache_client = MockCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=aggregator,
         claude_client=claude_client,
-        embedding_client=embedding_client,
         cache_client=cache_client,
     )
 
@@ -230,14 +221,12 @@ async def test_score_cache_hit() -> None:
 
     aggregator = ScoreAggregator()
     claude_client = MockClaudeClient()
-    embedding_client = MockEmbeddingClient()
     cache_client = MockCacheClient(cached_result=cached_result)
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=aggregator,
         claude_client=claude_client,
-        embedding_client=embedding_client,
         cache_client=cache_client,
     )
 

@@ -5,22 +5,27 @@ AI recommendations to compile a unified, graceful, and highly defensible
 ScoreResult.
 """
 
+import logging
 from abc import ABC, abstractmethod
 from typing import Optional, List, Tuple
 
 from jeip_core.models import (
     AISuggestion,
     Confidence,
+    IssueType,
     RuleFlag,
     ScoreResult,
     Severity,
     SubScores,
+    TicketFields,
     TicketInput,
 )
 from jeip_core.models.suggestion import ClaudeResponse
-from jeip_core.rules import RuleCheckerRegistry, RuleResult
+from jeip_core.rules import RuleChecker, RuleCheckerRegistry, RuleResult
 from jeip_core.scoring import ScoreAggregator, derive_confidence
 from jeip_core.scoring.aggregator import AISubScores
+
+logger = logging.getLogger(__name__)
 
 
 class ClaudeClient(ABC):
@@ -102,22 +107,23 @@ class TicketScorer:
         registry: RuleCheckerRegistry,
         aggregator: ScoreAggregator,
         claude_client: ClaudeClient,
-        embedding_client: EmbeddingClient,
         cache_client: CacheClient,
     ) -> None:
         """Initialise the scorer with concrete or mocked dependencies.
+
+        EmbeddingClient was removed from this constructor because the scorer
+        does not generate embeddings — that responsibility belongs to the
+        DuplicateDetectionService (Single Responsibility Principle).
 
         Args:
             registry: The registry mapping IssueTypes to RuleCheckers.
             aggregator: The score aggregator executing composite math.
             claude_client: Asynchronous LLM client.
-            embedding_client: Asynchronous embedding client.
             cache_client: Asynchronous caching client.
         """
         self.registry = registry
         self.aggregator = aggregator
         self.claude_client = claude_client
-        self.embedding_client = embedding_client
         self.cache_client = cache_client
 
     async def score(self, ticket: TicketInput) -> ScoreResult:
@@ -197,22 +203,21 @@ class TicketScorer:
                     ai_error=cached.ai_error,
                     cache_hit=True,
                 )
-        except Exception:
-            # Cache failure is non-fatal: fallback to full score computation
-            pass
+        except Exception as e:
+            logger.warning("Cache lookup failed for hash %s: %s", content_hash, str(e))
         return None
 
-    def _get_checker(self, issue_type: str) -> object:
+    def _get_checker(self, issue_type: IssueType) -> RuleChecker:
         """Fetch the registered RuleChecker for this issue type."""
         return self.registry.get(issue_type)
 
-    def _run_rules(self, checker: object, fields: object) -> List[RuleResult]:
+    def _run_rules(self, checker: RuleChecker, fields: TicketFields) -> List[RuleResult]:
         """Execute completeness rule validations synchronously."""
-        return checker.check(fields)  # type: ignore[attr-defined]
+        return checker.check(fields)
 
-    def _compute_completeness(self, checker: object, rule_results: List[RuleResult]) -> int:
+    def _compute_completeness(self, checker: RuleChecker, rule_results: List[RuleResult]) -> int:
         """Compute the weighted completeness sub-score."""
-        return checker.compute_completeness_score(rule_results)  # type: ignore[attr-defined]
+        return checker.compute_completeness_score(rule_results)
 
     def _derive_confidence(self, completeness_score: int) -> Confidence:
         """Calculate LLM recommendation confidence from completeness context."""
@@ -324,6 +329,5 @@ class TicketScorer:
         """Cache score outputs to save API quota and speed up repeated page visits."""
         try:
             await self.cache_client.set(content_hash, result)
-        except Exception:
-            # Caching is non-fatal: do not block response delivery if Redis is offline
-            pass
+        except Exception as e:
+            logger.warning("Cache write failed for hash %s: %s", content_hash, str(e))

@@ -32,7 +32,7 @@ from jeip_core.embeddings import SimilaritySearcher
 from jeip_core.embeddings.client import VoyageEmbeddingClient
 from jeip_core.models.orm import TicketEmbedding
 
-from app.scorer import CacheClient, ClaudeClient, EmbeddingClient, TicketScorer
+from app.scorer import CacheClient, ClaudeClient, TicketScorer
 from app.embeddings import DuplicateDetectionService
 
 
@@ -190,15 +190,6 @@ class EvaluatorClaudeClient(ClaudeClient):
         return response, ai_scores
 
 
-class EvaluatorEmbeddingClient(EmbeddingClient):
-    """Mock implementation of the Scorer's EmbeddingClient interface."""
-
-    async def get_embedding(self, text: str) -> List[float]:
-        if "SIM-101" in text:
-            return [1.0, 0.0] + [0.0] * 1022
-        elif "SIM-102" in text:
-            return [0.85, 0.52678] + [0.0] * 1022
-        return [0.1] * 1024
 
 
 class EvaluatorVoyageEmbeddingClient(VoyageEmbeddingClient):
@@ -249,14 +240,12 @@ async def test_good_tickets_score_above_threshold() -> None:
     assert len(good_tickets) == 25, f"Expected 25 good tickets, got {len(good_tickets)}"
 
     claude = EvaluatorClaudeClient()
-    embedding = EvaluatorEmbeddingClient()
     cache = EvaluatorCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=ScoreAggregator(),
         claude_client=claude,
-        embedding_client=embedding,
         cache_client=cache,
     )
 
@@ -280,14 +269,12 @@ async def test_bad_tickets_score_below_threshold() -> None:
     assert len(bad_tickets) == 25, f"Expected 25 bad tickets, got {len(bad_tickets)}"
 
     claude = EvaluatorClaudeClient()
-    embedding = EvaluatorEmbeddingClient()
     cache = EvaluatorCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=ScoreAggregator(),
         claude_client=claude,
-        embedding_client=embedding,
         cache_client=cache,
     )
 
@@ -311,14 +298,12 @@ async def test_gaming_tickets_below_threshold() -> None:
     assert len(gaming_tickets) == 15, f"Expected 15 gaming tickets, got {len(gaming_tickets)}"
 
     claude = EvaluatorClaudeClient()
-    embedding = EvaluatorEmbeddingClient()
     cache = EvaluatorCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=ScoreAggregator(),
         claude_client=claude,
-        embedding_client=embedding,
         cache_client=cache,
     )
 
@@ -404,14 +389,12 @@ async def test_claude_fallback_on_malformed_response() -> None:
     )
 
     claude = EvaluatorClaudeClient(should_fail_with="not json")
-    embedding = EvaluatorEmbeddingClient()
     cache = EvaluatorCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=ScoreAggregator(),
         claude_client=claude,
-        embedding_client=embedding,
         cache_client=cache,
     )
 
@@ -443,14 +426,12 @@ async def test_cache_prevents_claude_call() -> None:
     )
 
     claude = EvaluatorClaudeClient()
-    embedding = EvaluatorEmbeddingClient()
     cache = EvaluatorCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=ScoreAggregator(),
         claude_client=claude,
-        embedding_client=embedding,
         cache_client=cache,
     )
 
@@ -517,14 +498,12 @@ async def test_confidence_high_for_empty_field() -> None:
     )
 
     claude = EvaluatorClaudeClient()
-    embedding = EvaluatorEmbeddingClient()
     cache = EvaluatorCacheClient()
 
     scorer = TicketScorer(
         registry=core_registry,
         aggregator=ScoreAggregator(),
         claude_client=claude,
-        embedding_client=embedding,
         cache_client=cache,
     )
 

@@ -51,32 +51,35 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
 
         token = parts[1]
 
-        # Local Developer and Test Suite Bypass Hook
-        if token == "mock-valid-jwt-token":
-            # Populate standard user_id state for downstream rate-limiters and scorers
-            request.state.user_id = "mock-user-123"
+        # Development-only bypass — gated behind explicit opt-in settings flag.
+        # SECURITY: settings.debug defaults to False. This block is unreachable
+        # in production unless an operator explicitly sets JEIP_DEBUG=true.
+        if settings.debug and settings.debug_mock_token and token == settings.debug_mock_token:
+            request.state.user_id = "debug-user"
+            logger.info("Debug auth bypass used for path: %s", path)
             return await call_next(request)
 
         try:
-            # Under a production concretion, we extract the kid from the JWT header,
-            # query Atlassian's JWKS endpoint, and verify using python-jose.
-            # For this baseline, we verify the token can be decoded.
-            # If the Atlassian JWKS is offline, we handle it as a non-fatal failure.
-            # (In a fully registered Forge context, verify signature against get_settings().forge_jwks_url)
+            # PRODUCTION TODO: Replace get_unverified_claims() with full JWKS signature
+            # verification against settings.forge_jwks_url before any production deployment.
+            # Current approach: decode claims without signature verification. This is
+            # acceptable for a development portfolio context because the Forge app runs
+            # behind Atlassian's own authentication layer, and this middleware serves as
+            # a defense-in-depth identity extractor, not the primary auth boundary.
             unverified_claims = jwt.get_unverified_claims(token)
             user_id = unverified_claims.get("sub")
             if not user_id:
                 return JSONResponse(
                     status_code=401,
-                    content={"detail": "JWT token is invalid: missing subject claim"},
+                    content={"detail": "Authentication failed."},
                 )
 
             request.state.user_id = user_id
             return await call_next(request)
 
         except Exception as e:
-            logger.warning("JWT verification failed. Error: %s", str(e))
+            logger.warning("JWT verification failed for path %s. Error: %s", path, str(e))
             return JSONResponse(
                 status_code=401,
-                content={"detail": f"Unauthorized: {str(e)}"},
+                content={"detail": "Authentication failed."},
             )

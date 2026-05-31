@@ -95,6 +95,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Log only the host portion of the DB URL to avoid leaking credentials.
         settings.database_url.split("@")[-1] if "@" in settings.database_url else "***",
     )
+
+    # Store session factory on app.state for dependency injection (see dependencies.py)
+    from app.dependencies import build_session_factory
+    app.state.session_factory = build_session_factory(settings.database_url)
+
     yield
     logger.info("JEIP Backend shutting down")
 
@@ -114,12 +119,17 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # CORS: allow the Forge Custom UI iframe to reach the backend.
-    # In production, restrict origins to the Atlassian-hosted iframe domain.
+    # CORS: restrict origins to the configured allowlist.
+    # Per the Fetch spec (https://fetch.spec.whatwg.org/#http-access-control-allow-origin),
+    # allow_credentials=True is incompatible with allow_origins=["*"] — browsers will
+    # refuse to send credentials with a wildcard origin. We use an explicit origin list
+    # and only enable credentials when specific origins are configured.
+    settings = get_settings()
+    has_specific_origins = settings.allowed_origins != ["*"]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
+        allow_origins=settings.allowed_origins,
+        allow_credentials=has_specific_origins,
         allow_methods=["*"],
         allow_headers=["*"],
     )

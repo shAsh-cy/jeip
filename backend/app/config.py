@@ -7,7 +7,7 @@ in a request handler.
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         # Reject unexpected env vars that could silently shadow a typo.
         extra="ignore",
+        # Allow access by field name even when validation_alias is set.
+        populate_by_name=True,
     )
 
     # ── Database ────────────────────────────────────────────────────────
@@ -84,6 +86,33 @@ class Settings(BaseSettings):
         description="Maximum API requests per minute per client",
     )
 
+    # ── Security & Development ──────────────────────────────────────────
+    debug: bool = Field(
+        default=False,
+        validation_alias="JEIP_DEBUG",
+        description="Enable development-only features like mock auth bypass. Never set True in production.",
+    )
+    debug_mock_token: str = Field(
+        default="",
+        validation_alias="JEIP_DEBUG_MOCK_TOKEN",
+        description="Mock JWT token string for local development bypass. Only active when debug=True.",
+    )
+
+    # ── CORS ────────────────────────────────────────────────────────────
+    allowed_origins: list[str] = Field(
+        default=["http://localhost:3000"],
+        validation_alias="JEIP_ALLOWED_ORIGINS",
+        description="Allowed CORS origins for the Forge Custom UI iframe",
+    )
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def parse_comma_separated_origins(cls, v: object) -> list[str]:
+        """Support both JSON list and comma-separated string formats in env vars."""
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v  # type: ignore[return-value]
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
@@ -93,3 +122,4 @@ def get_settings() -> Settings:
     Subsequent calls return the same object without re-reading the env.
     """
     return Settings()  # type: ignore[call-arg]
+
